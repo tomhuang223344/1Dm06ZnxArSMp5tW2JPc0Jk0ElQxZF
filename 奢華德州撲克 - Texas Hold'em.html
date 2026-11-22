@@ -1,0 +1,2143 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>奢華德州撲克 - Texas Hold'em</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Noto Sans TC & Playfair Display -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;700;800&family=Noto+Sans+TC:wght@400;500;700;900&family=Playfair+Display:wght@700;800&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --gold-light: #fde68a;
+      --gold-main: #d4af37;
+      --gold-dark: #996515;
+      --felt-center: #116b44;
+      --felt-mid: #0a472d;
+      --felt-edge: #052618;
+      --wood-light: #4e2f1e;
+      --wood-dark: #1f110a;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      font-family: 'Noto Sans TC', 'Inter', sans-serif;
+      background: radial-gradient(circle at 50% 35%, #1c1614 0%, #0d0a09 65%, #050404 100%);
+      color: #f8fafc;
+    }
+
+    /* 背景微粒質感層 */
+    .bg-grain {
+      background-image: radial-gradient(rgba(255, 215, 130, 0.04) 1px, transparent 0);
+      background-size: 24px 24px;
+    }
+
+    /* 奢華賭桌外觀 */
+    .poker-table-outer {
+      position: relative;
+      background: linear-gradient(145deg, #5a3825 0%, #2c180f 45%, #180c07 100%);
+      box-shadow:
+        0 24px 60px rgba(0, 0, 0, 0.85),
+        0 0 0 2px rgba(212, 175, 55, 0.35),
+        inset 0 2px 6px rgba(255, 224, 160, 0.25),
+        inset 0 -8px 20px rgba(0, 0, 0, 0.8);
+      padding: 16px;
+      transition: all 0.3s ease;
+    }
+
+    /* 皮革內緣 */
+    .poker-table-rail {
+      width: 100%;
+      height: 100%;
+      border-radius: inherit;
+      background: linear-gradient(180deg, #1b1716 0%, #0f0d0c 100%);
+      padding: 10px;
+      box-shadow:
+        inset 0 6px 14px rgba(0, 0, 0, 0.9),
+        0 1px 2px rgba(255, 255, 255, 0.08);
+    }
+
+    /* 祖母綠絨布 */
+    .poker-table-felt {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      border-radius: inherit;
+      background:
+        radial-gradient(ellipse at 50% 45%, var(--felt-center) 0%, var(--felt-mid) 58%, var(--felt-edge) 100%);
+      box-shadow:
+        inset 0 0 45px rgba(0, 0, 0, 0.75),
+        inset 0 0 12px rgba(0, 0, 0, 0.5);
+    }
+
+    /* 細緻金色裝飾線 */
+    .poker-table-felt::before {
+      content: "";
+      position: absolute;
+      inset: 12px;
+      border-radius: inherit;
+      border: 1.5px solid rgba(212, 175, 55, 0.28);
+      pointer-events: none;
+    }
+
+    /* 電腦版橫向橢圓桌 */
+    .table-dimensions {
+      width: min(86vw, 940px);
+      height: min(58dvh, 470px);
+      border-radius: 240px;
+    }
+
+    /* 手機版直式緊湊橢圓桌 */
+    @media (max-width: 768px) {
+      .poker-table-outer {
+        padding: 10px;
+      }
+      .poker-table-rail {
+        padding: 7px;
+      }
+      .poker-table-felt::before {
+        inset: 8px;
+      }
+      .table-dimensions {
+        width: 86vw;
+        max-width: 390px;
+        height: 56dvh;
+        max-height: 490px;
+        min-height: 330px;
+        border-radius: 155px;
+      }
+    }
+
+    /* 撲克牌 3D 容器與翻牌動畫 */
+    .card-slot {
+      perspective: 900px;
+      position: relative;
+      flex-shrink: 0;
+    }
+
+    .playing-card {
+      width: 100%;
+      height: 100%;
+      position: relative;
+      transform-style: preserve-3d;
+      transition: transform 0.52s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.3s ease;
+      border-radius: 8px;
+    }
+
+    .playing-card.is-flipped {
+      transform: rotateY(180deg);
+    }
+
+    .playing-card.deal-in {
+      animation: dealCardAnim 0.38s cubic-bezier(0.2, 0.9, 0.3, 1) forwards;
+    }
+
+    @keyframes dealCardAnim {
+      0% {
+        opacity: 0;
+        transform: translateY(-28px) scale(0.75);
+      }
+      100% {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    .card-face {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      border-radius: 8px;
+      overflow: hidden;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.48);
+    }
+
+    /* 牌正面 */
+    .card-front {
+      background: linear-gradient(160deg, #ffffff 0%, #f3f4f6 100%);
+      border: 1px solid #d1d5db;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 3px 5px;
+      color: #111827;
+    }
+
+    .card-front.red {
+      color: #dc2626;
+    }
+
+    /* 牌背面（奢華金紋深藍紅） */
+    .card-back {
+      transform: rotateY(180deg);
+      background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+      border: 2px solid #f8fafc;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .card-back-inner {
+      width: calc(100% - 6px);
+      height: calc(100% - 6px);
+      border-radius: 4px;
+      border: 1px solid rgba(212, 175, 55, 0.65);
+      background-image:
+        repeating-linear-gradient(45deg, rgba(212, 175, 55, 0.14) 0px, rgba(212, 175, 55, 0.14) 2px, transparent 2px, transparent 6px),
+        repeating-linear-gradient(-45deg, rgba(212, 175, 55, 0.14) 0px, rgba(212, 175, 55, 0.14) 2px, transparent 2px, transparent 6px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* 攤牌最佳 5 張金色發光高亮 */
+    .card-winner-glow {
+      transform: translateY(-7px) scale(1.06) !important;
+      z-index: 25 !important;
+    }
+
+    .card-winner-glow .card-front {
+      border: 2.5px solid #facc15;
+      box-shadow:
+        0 0 16px 4px rgba(250, 204, 21, 0.85),
+        0 0 32px 6px rgba(212, 175, 55, 0.45);
+    }
+
+    .card-dimmed {
+      opacity: 0.45;
+      filter: brightness(0.8);
+    }
+
+    /* 牌尺寸分級 */
+    .card-community {
+      width: 64px;
+      height: 92px;
+    }
+    .card-human {
+      width: 66px;
+      height: 94px;
+    }
+    .card-ai {
+      width: 42px;
+      height: 60px;
+    }
+
+    @media (max-width: 768px) {
+      .card-community {
+        width: 48px;
+        height: 70px;
+      }
+      .card-human {
+        width: 56px;
+        height: 80px;
+      }
+      .card-ai {
+        width: 30px;
+        height: 43px;
+      }
+    }
+
+    @media (max-width: 370px) {
+      .card-community {
+        width: 42px;
+        height: 62px;
+      }
+      .card-human {
+        width: 50px;
+        height: 72px;
+      }
+    }
+
+    /* 輪到行動的呼吸發光框 */
+    @keyframes activePulse {
+      0%, 100% {
+        box-shadow: 0 0 0 2px #facc15, 0 0 18px 3px rgba(250, 204, 21, 0.65);
+      }
+      50% {
+        box-shadow: 0 0 0 3.5px #fde047, 0 0 28px 7px rgba(250, 204, 21, 0.9);
+      }
+    }
+
+    .seat-active {
+      animation: activePulse 1.4s infinite ease-in-out;
+    }
+
+    .seat-winner {
+      box-shadow: 0 0 0 3px #facc15, 0 0 28px 8px rgba(250, 204, 21, 0.85) !important;
+    }
+
+    /* 動作標籤彈出動畫 */
+    @keyframes badgePop {
+      0% { opacity: 0; transform: translate(-50%, 6px) scale(0.8); }
+      100% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+    }
+    .action-badge {
+      animation: badgePop 0.25s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* 自訂奢華拉桿 */
+    input[type="range"].gold-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      background: rgba(255, 255, 255, 0.16);
+      height: 7px;
+      border-radius: 999px;
+      outline: none;
+    }
+    input[type="range"].gold-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #fef08a, #d4af37 65%, #996515 100%);
+      border: 2px solid #fff;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.6);
+      cursor: pointer;
+    }
+    input[type="range"].gold-slider::-moz-range-thumb {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #fef08a, #d4af37 65%, #996515 100%);
+      border: 2px solid #fff;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.6);
+      cursor: pointer;
+    }
+
+    /* 底部安全區域 */
+    .safe-bottom {
+      padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+    }
+
+    /* 優雅捲軸（僅限彈窗內容） */
+    .modal-scroll::-webkit-scrollbar {
+      width: 6px;
+    }
+    .modal-scroll::-webkit-scrollbar-thumb {
+      background: rgba(212, 175, 55, 0.4);
+      border-radius: 999px;
+    }
+  </style>
+</head>
+<body class="bg-grain flex flex-col justify-between overflow-hidden">
+
+  <!-- ==================== 頂部導覽列 ==================== -->
+  <header class="w-full h-12 md:h-14 px-3 md:px-6 flex items-center justify-between bg-black/55 backdrop-blur-md border-b border-amber-500/20 z-30 shrink-0">
+    <div class="flex items-center gap-2 md:gap-3 min-w-0">
+      <div class="w-8 h-8 rounded-full bg-gradient-to-br from-amber-300 via-amber-500 to-amber-700 flex items-center justify-center shadow-lg border border-amber-200/50 shrink-0">
+        <span class="text-black font-black text-base leading-none">♠</span>
+      </div>
+      <div class="truncate">
+        <h1 class="text-sm md:text-lg font-extrabold tracking-wide bg-gradient-to-r from-amber-200 via-yellow-400 to-amber-200 bg-clip-text text-transparent leading-tight">
+          皇家德州撲克
+        </h1>
+        <div class="flex items-center gap-2 text-[10px] md:text-xs text-amber-200/75 font-medium">
+          <span id="headerBlinds">盲注 10/20</span>
+          <span>•</span>
+          <span id="headerHandNum">第 1 局</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 右上角工具按鈕 -->
+    <div class="flex items-center gap-1.5 md:gap-2 shrink-0">
+      <button id="btnHandRank" class="px-2.5 py-1.5 md:px-3 md:py-1.5 rounded-lg bg-white/10 hover:bg-white/20 active:scale-95 border border-amber-400/25 text-xs md:text-sm font-medium text-amber-100 transition flex items-center gap-1" title="牌型說明">
+        <span>📖</span><span class="hidden sm:inline">牌型說明</span>
+      </button>
+      <button id="btnSound" class="px-2.5 py-1.5 md:px-3 md:py-1.5 rounded-lg bg-white/10 hover:bg-white/20 active:scale-95 border border-amber-400/25 text-xs md:text-sm font-medium text-amber-100 transition flex items-center gap-1" title="音效開關">
+        <span id="soundIcon">🔊</span><span class="hidden sm:inline" id="soundLabel">音效開</span>
+      </button>
+      <button id="btnSettings" class="px-2.5 py-1.5 md:px-3 md:py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/35 active:scale-95 border border-amber-400/40 text-xs md:text-sm font-semibold text-amber-200 transition flex items-center gap-1" title="重新設定">
+        <span>⚙️</span><span class="hidden sm:inline">新局設定</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- ==================== 中央牌桌主視覺區 ==================== -->
+  <main class="flex-1 relative w-full flex items-center justify-center px-2 py-1 md:py-4 overflow-hidden">
+    <!-- 牌桌本體 -->
+    <div id="pokerTable" class="poker-table-outer table-dimensions relative flex items-center justify-center">
+      <div class="poker-table-rail">
+        <div class="poker-table-felt flex flex-col items-center justify-center">
+
+          <!-- 賭桌浮水印文字 -->
+          <div class="pointer-events-none select-none absolute top-[18%] md:top-[16%] text-center opacity-20">
+            <div class="text-[10px] md:text-xs tracking-[0.35em] text-amber-200 font-bold uppercase">ROYAL TEXAS HOLD'EM</div>
+          </div>
+
+          <!-- 階段與底池資訊區 -->
+          <div class="flex flex-col items-center gap-1 mb-2 md:mb-3 z-10">
+            <div id="stageBadge" class="px-3 py-0.5 rounded-full bg-black/45 border border-amber-400/30 text-[10px] md:text-xs font-bold text-amber-200 tracking-wider">
+              準備開局
+            </div>
+            <!-- 主池與邊池 -->
+            <div class="flex flex-wrap items-center justify-center gap-1.5">
+              <div class="px-3.5 py-1 rounded-full bg-black/65 border border-amber-400/50 shadow-lg flex items-center gap-1.5">
+                <span class="inline-flex w-4 h-4 rounded-full bg-gradient-to-br from-yellow-300 to-amber-600 text-[10px] text-black font-black items-center justify-center border border-white/60">$</span>
+                <span class="text-xs md:text-sm font-semibold text-amber-100/80">底池</span>
+                <span id="potAmount" class="text-sm md:text-lg font-extrabold text-amber-300 tabular-nums">0</span>
+              </div>
+              <div id="sidePotsContainer" class="flex flex-wrap items-center justify-center gap-1"></div>
+            </div>
+          </div>
+
+          <!-- 五張公共牌區 -->
+          <div id="communityCards" class="flex items-center justify-center gap-1 md:gap-2.5 z-10 min-h-[72px] md:min-h-[96px]">
+            <!-- 動態產生 5 張公共牌或佔位框 -->
+          </div>
+
+          <!-- 攤牌結果橫幅（覆蓋於公共牌下方） -->
+          <div id="showdownBanner" class="hidden mt-2 md:mt-3 px-4 py-1.5 rounded-full bg-gradient-to-r from-amber-600/95 via-yellow-500/95 to-amber-600/95 text-black font-extrabold text-xs md:text-sm shadow-xl border border-yellow-200 z-20 text-center max-w-[92%] truncate">
+          </div>
+
+        </div>
+      </div>
+
+      <!-- 動態座位容器（AI 與 真人玩家皆定位於牌桌邊緣） -->
+      <div id="seatsLayer" class="absolute inset-0 pointer-events-none z-20"></div>
+    </div>
+  </main>
+
+  <!-- ==================== 底部玩家操作區 ==================== -->
+  <footer class="w-full bg-black/75 backdrop-blur-lg border-t border-amber-500/25 px-3 pt-2 safe-bottom z-30 shrink-0">
+    <div class="max-w-3xl mx-auto flex flex-col gap-2">
+
+      <!-- 狀態列：目前最佳牌型 + 回合提示 -->
+      <div class="flex items-center justify-between text-xs md:text-sm px-1">
+        <div id="playerHandHint" class="flex items-center gap-1.5 text-amber-200 font-semibold">
+          <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+          <span>目前牌型：—</span>
+        </div>
+        <div id="turnStatusText" class="text-slate-300 font-medium truncate max-w-[55%] text-right">
+          請選擇開局設定
+        </div>
+      </div>
+
+      <!-- 加注控制面板（僅在輪到玩家且可加注時顯示） -->
+      <div id="raisePanel" class="hidden bg-white/5 border border-amber-400/20 rounded-xl p-2 md:p-2.5 flex flex-col gap-2">
+        <div class="flex items-center justify-between gap-1.5">
+          <div class="flex items-center gap-1 md:gap-1.5 flex-wrap">
+            <button type="button" data-quick="half" class="quick-bet-btn px-2 py-1 md:px-3 md:py-1 rounded-lg bg-white/10 hover:bg-amber-500/30 active:scale-95 text-[11px] md:text-xs font-bold text-amber-100 border border-white/10 transition">1/2 池</button>
+            <button type="button" data-quick="threeQuarter" class="quick-bet-btn px-2 py-1 md:px-3 md:py-1 rounded-lg bg-white/10 hover:bg-amber-500/30 active:scale-95 text-[11px] md:text-xs font-bold text-amber-100 border border-white/10 transition">3/4 池</button>
+            <button type="button" data-quick="pot" class="quick-bet-btn px-2 py-1 md:px-3 md:py-1 rounded-lg bg-white/10 hover:bg-amber-500/30 active:scale-95 text-[11px] md:text-xs font-bold text-amber-100 border border-white/10 transition">滿池</button>
+            <button type="button" data-quick="allin" class="quick-bet-btn px-2 py-1 md:px-3 md:py-1 rounded-lg bg-rose-600/80 hover:bg-rose-500 active:scale-95 text-[11px] md:text-xs font-bold text-white border border-rose-300/40 transition">ALL IN</button>
+          </div>
+          <div class="text-xs md:text-sm font-extrabold text-amber-300 tabular-nums shrink-0">
+            加注至 $<span id="raiseAmountDisplay">40</span>
+          </div>
+        </div>
+        <div class="flex items-center gap-2.5">
+          <span class="text-[10px] text-slate-400 tabular-nums" id="sliderMinLabel">40</span>
+          <input id="raiseSlider" type="range" class="gold-slider flex-1" min="40" max="1000" step="10" value="40" />
+          <span class="text-[10px] text-slate-400 tabular-nums" id="sliderMaxLabel">1000</span>
+        </div>
+      </div>
+
+      <!-- 主要動作按鈕列 -->
+      <div id="actionButtons" class="grid grid-cols-3 gap-2 md:gap-3">
+        <button id="btnFold" disabled class="min-h-[46px] md:min-h-[50px] rounded-xl bg-gradient-to-b from-rose-600 to-rose-800 hover:from-rose-500 hover:to-rose-700 disabled:opacity-35 disabled:pointer-events-none active:scale-95 border border-rose-400/40 shadow-lg font-extrabold text-sm md:text-base text-white transition flex flex-col items-center justify-center leading-tight">
+          <span>棄牌</span>
+          <span class="text-[10px] font-normal text-rose-100/80">Fold</span>
+        </button>
+
+        <button id="btnCallCheck" disabled class="min-h-[46px] md:min-h-[50px] rounded-xl bg-gradient-to-b from-emerald-600 to-emerald-800 hover:from-emerald-500 hover:to-emerald-700 disabled:opacity-35 disabled:pointer-events-none active:scale-95 border border-emerald-400/40 shadow-lg font-extrabold text-sm md:text-base text-white transition flex flex-col items-center justify-center leading-tight">
+          <span id="callCheckMainText">過牌</span>
+          <span id="callCheckSubText" class="text-[10px] font-normal text-emerald-100/80">Check</span>
+        </button>
+
+        <button id="btnRaise" disabled class="min-h-[46px] md:min-h-[50px] rounded-xl bg-gradient-to-b from-amber-400 via-amber-500 to-amber-600 hover:from-amber-300 hover:to-amber-500 disabled:opacity-35 disabled:pointer-events-none active:scale-95 border border-yellow-200/70 shadow-lg font-extrabold text-sm md:text-base text-slate-950 transition flex flex-col items-center justify-center leading-tight">
+          <span id="raiseMainText">加注</span>
+          <span id="raiseSubText" class="text-[10px] font-bold text-slate-900/75">Raise</span>
+        </button>
+      </div>
+
+      <!-- 局間「下一局」按鈕（攤牌後顯示） -->
+      <div id="nextHandBar" class="hidden">
+        <button id="btnNextHand" class="w-full min-h-[48px] rounded-xl bg-gradient-to-r from-amber-500 via-yellow-400 to-amber-500 hover:brightness-110 active:scale-[0.99] text-slate-950 font-black text-base shadow-xl border border-yellow-200 transition flex items-center justify-center gap-2">
+          <span>繼續下一局</span>
+          <span class="text-lg">→</span>
+        </button>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ==================== 開局設定視窗 ==================== -->
+  <div id="setupModal" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="w-full max-w-md rounded-2xl bg-gradient-to-b from-[#1a1614] to-[#0f0c0b] border border-amber-500/40 shadow-2xl overflow-hidden">
+      <div class="px-6 py-4 bg-gradient-to-r from-amber-900/40 via-amber-700/30 to-amber-900/40 border-b border-amber-500/25 flex items-center justify-between">
+        <div>
+          <h2 class="text-xl font-black bg-gradient-to-r from-amber-200 to-yellow-400 bg-clip-text text-transparent">牌局設定</h2>
+          <p class="text-xs text-amber-100/70 mt-0.5">自訂您的專屬 VIP 德州撲克桌</p>
+        </div>
+        <span class="text-3xl">👑</span>
+      </div>
+
+      <div class="p-6 space-y-5">
+        <!-- AI 對手人數 -->
+        <div>
+          <label class="block text-sm font-bold text-amber-200 mb-2">AI 對手人數（總共 3–6 人局）</label>
+          <div class="grid grid-cols-4 gap-2" id="aiCountOptions">
+            <button type="button" data-val="2" class="setup-opt py-2.5 rounded-xl border font-bold text-sm transition">2 位</button>
+            <button type="button" data-val="3" class="setup-opt py-2.5 rounded-xl border font-bold text-sm transition">3 位</button>
+            <button type="button" data-val="4" class="setup-opt py-2.5 rounded-xl border font-bold text-sm transition">4 位</button>
+            <button type="button" data-val="5" class="setup-opt py-2.5 rounded-xl border font-bold text-sm transition">5 位</button>
+          </div>
+        </div>
+
+        <!-- 初始籌碼 -->
+        <div>
+          <label class="block text-sm font-bold text-amber-200 mb-2">每人初始籌碼</label>
+          <div class="grid grid-cols-3 gap-2" id="stackOptions">
+            <button type="button" data-val="1000" class="setup-opt py-2.5 rounded-xl border font-bold text-sm transition">$1,000</button>
+            <button type="button" data-val="2000" class="setup-opt py-2.5 rounded-xl border font-bold text-sm transition">$2,000</button>
+            <button type="button" data-val="5000" class="setup-opt py-2.5 rounded-xl border font-bold text-sm transition">$5,000</button>
+          </div>
+        </div>
+
+        <!-- 盲注級別 -->
+        <div>
+          <label class="block text-sm font-bold text-amber-200 mb-2">盲注級別 (小盲 / 大盲)</label>
+          <div class="grid grid-cols-3 gap-2" id="blindOptions">
+            <button type="button" data-val="10" class="setup-opt py-2.5 rounded-xl border font-bold text-sm transition">10 / 20</button>
+            <button type="button" data-val="25" class="setup-opt py-2.5 rounded-xl border font-bold text-sm transition">25 / 50</button>
+            <button type="button" data-val="50" class="setup-opt py-2.5 rounded-xl border font-bold text-sm transition">50 / 100</button>
+          </div>
+        </div>
+
+        <div class="pt-2 flex gap-2.5">
+          <button id="btnCancelSetup" class="hidden flex-1 py-3 rounded-xl bg-white/10 hover:bg-white/20 text-slate-200 font-bold text-sm transition">返回牌局</button>
+          <button id="btnStartGame" class="flex-[2] py-3.5 rounded-xl bg-gradient-to-r from-amber-500 via-yellow-400 to-amber-500 hover:brightness-110 active:scale-[0.98] text-slate-950 font-black text-base shadow-lg border border-yellow-200 transition">
+            開始牌局 ♠
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 牌型說明彈窗 ==================== -->
+  <div id="handRankModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="w-full max-w-lg max-h-[85dvh] rounded-2xl bg-[#161312] border border-amber-500/40 shadow-2xl flex flex-col overflow-hidden">
+      <div class="px-5 py-3.5 bg-amber-900/30 border-b border-amber-500/25 flex items-center justify-between shrink-0">
+        <h2 class="text-lg font-extrabold text-amber-300">德州撲克牌型大小說明（由大至小）</h2>
+        <button id="btnCloseHandRank" class="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 text-white font-bold">✕</button>
+      </div>
+      <div class="p-4 overflow-y-auto modal-scroll space-y-2.5 text-sm">
+        <div class="flex items-center justify-between p-2.5 rounded-xl bg-white/5 border border-white/10">
+          <div><div class="font-bold text-amber-300">1. 皇家同花順 (Royal Flush)</div><div class="text-xs text-slate-400">同花色的 10-J-Q-K-A</div></div>
+          <div class="font-mono text-xs bg-black/50 px-2 py-1 rounded text-red-400">A♥ K♥ Q♥ J♥ 10♥</div>
+        </div>
+        <div class="flex items-center justify-between p-2.5 rounded-xl bg-white/5 border border-white/10">
+          <div><div class="font-bold text-amber-200">2. 同花順 (Straight Flush)</div><div class="text-xs text-slate-400">五張同花色且點數連續</div></div>
+          <div class="font-mono text-xs bg-black/50 px-2 py-1 rounded text-slate-200">9♠ 8♠ 7♠ 6♠ 5♠</div>
+        </div>
+        <div class="flex items-center justify-between p-2.5 rounded-xl bg-white/5 border border-white/10">
+          <div><div class="font-bold text-amber-200">3. 四條 (Four of a Kind)</div><div class="text-xs text-slate-400">四張相同點數 + 一張單牌</div></div>
+          <div class="font-mono text-xs bg-black/50 px-2 py-1 rounded text-slate-200">K♠ K♥ K♦ K♣ 9♠</div>
+        </div>
+        <div class="flex items-center justify-between p-2.5 rounded-xl bg-white/5 border border-white/10">
+          <div><div class="font-bold text-amber-200">4. 葫蘆 (Full House)</div><div class="text-xs text-slate-400">三條 + 一對</div></div>
+          <div class="font-mono text-xs bg-black/50 px-2 py-1 rounded text-slate-200">Q♠ Q♥ Q♦ 8♣ 8♠</div>
+        </div>
+        <div class="flex items-center justify-between p-2.5 rounded-xl bg-white/5 border border-white/10">
+          <div><div class="font-bold text-amber-200">5. 同花 (Flush)</div><div class="text-xs text-slate-400">五張相同花色，不需連續</div></div>
+          <div class="font-mono text-xs bg-black/50 px-2 py-1 rounded text-red-400">A♦ J♦ 9♦ 6♦ 3♦</div>
+        </div>
+        <div class="flex items-center justify-between p-2.5 rounded-xl bg-white/5 border border-white/10">
+          <div><div class="font-bold text-amber-200">6. 順子 (Straight)</div><div class="text-xs text-slate-400">五張點數連續（含 A-2-3-4-5）</div></div>
+          <div class="font-mono text-xs bg-black/50 px-2 py-1 rounded text-slate-200">10♠ 9♥ 8♦ 7♣ 6♠</div>
+        </div>
+        <div class="flex items-center justify-between p-2.5 rounded-xl bg-white/5 border border-white/10">
+          <div><div class="font-bold text-amber-200">7. 三條 (Three of a Kind)</div><div class="text-xs text-slate-400">三張相同點數 + 兩張單牌</div></div>
+          <div class="font-mono text-xs bg-black/50 px-2 py-1 rounded text-slate-200">7♠ 7♥ 7♦ A♣ J♠</div>
+        </div>
+        <div class="flex items-center justify-between p-2.5 rounded-xl bg-white/5 border border-white/10">
+          <div><div class="font-bold text-amber-200">8. 兩對 (Two Pair)</div><div class="text-xs text-slate-400">兩組不同對子 + 一張單牌</div></div>
+          <div class="font-mono text-xs bg-black/50 px-2 py-1 rounded text-slate-200">J♠ J♥ 4♦ 4♣ A♠</div>
+        </div>
+        <div class="flex items-center justify-between p-2.5 rounded-xl bg-white/5 border border-white/10">
+          <div><div class="font-bold text-amber-200">9. 一對 (One Pair)</div><div class="text-xs text-slate-400">兩張相同點數 + 三張單牌</div></div>
+          <div class="font-mono text-xs bg-black/50 px-2 py-1 rounded text-slate-200">A♠ A♥ K♦ 8♣ 3♠</div>
+        </div>
+        <div class="flex items-center justify-between p-2.5 rounded-xl bg-white/5 border border-white/10">
+          <div><div class="font-bold text-amber-200">10. 高牌 (High Card)</div><div class="text-xs text-slate-400">不符合上述牌型，比最大點數</div></div>
+          <div class="font-mono text-xs bg-black/50 px-2 py-1 rounded text-slate-200">A♠ Q♥ 9♦ 5♣ 2♠</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 結算視窗（奪冠或破產） ==================== -->
+  <div id="gameOverModal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="w-full max-w-sm rounded-2xl bg-gradient-to-b from-[#1f1916] to-[#110d0b] border border-amber-400/50 shadow-2xl p-6 text-center space-y-4">
+      <div id="gameOverIcon" class="text-6xl">🏆</div>
+      <h2 id="gameOverTitle" class="text-2xl font-black text-amber-300">恭喜奪得冠軍！</h2>
+      <p id="gameOverDesc" class="text-sm text-slate-300 leading-relaxed">您成功擊敗了所有對手，稱霸這張牌桌！</p>
+      <div class="pt-2 flex flex-col gap-2.5">
+        <button id="btnRebuy" class="hidden w-full py-3 rounded-xl bg-gradient-to-r from-emerald-500 to-emerald-600 hover:brightness-110 text-white font-extrabold text-sm shadow-lg transition">
+          重新買入籌碼並繼續牌局
+        </button>
+        <button id="btnRestartAll" class="w-full py-3 rounded-xl bg-gradient-to-r from-amber-500 via-yellow-400 to-amber-500 hover:brightness-110 text-slate-950 font-black text-sm shadow-lg transition">
+          重新開始新牌局
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 遊戲核心邏輯 JavaScript ==================== -->
+  <script>
+    (() => {
+      'use strict';
+
+      /* =====================================================================
+       * 1. Web Audio API 合成音效引擎（零外部音檔依賴）
+       * ===================================================================== */
+      class SoundEngine {
+        constructor() {
+          this.enabled = true;
+          this.ctx = null;
+        }
+        init() {
+          if (!this.ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (AudioCtx) this.ctx = new AudioCtx();
+          }
+          if (this.ctx && this.ctx.state === 'suspended') {
+            this.ctx.resume().catch(() => {});
+          }
+        }
+        toggle() {
+          this.enabled = !this.enabled;
+          return this.enabled;
+        }
+        playCard() {
+          if (!this.enabled) return;
+          this.init();
+          if (!this.ctx) return;
+          const now = this.ctx.currentTime;
+          // 濾波白噪音模擬紙牌滑動聲
+          const bufferSize = this.ctx.sampleRate * 0.08;
+          const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+          const data = buffer.getChannelData(0);
+          for (let i = 0; i < bufferSize; i++) {
+            data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufferSize * 0.35));
+          }
+          const noise = this.ctx.createBufferSource();
+          noise.buffer = buffer;
+          const filter = this.ctx.createBiquadFilter();
+          filter.type = 'bandpass';
+          filter.frequency.setValueAtTime(1400, now);
+          const gain = this.ctx.createGain();
+          gain.gain.setValueAtTime(0.22, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+          noise.connect(filter).connect(gain).connect(this.ctx.destination);
+          noise.start(now);
+        }
+        playChip() {
+          if (!this.enabled) return;
+          this.init();
+          if (!this.ctx) return;
+          const now = this.ctx.currentTime;
+          const freqs = [2450, 3150, 4200];
+          freqs.forEach((f, idx) => {
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(f + Math.random() * 120, now + idx * 0.018);
+            gain.gain.setValueAtTime(0.09, now + idx * 0.018);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.018 + 0.07);
+            osc.connect(gain).connect(this.ctx.destination);
+            osc.start(now + idx * 0.018);
+            osc.stop(now + idx * 0.018 + 0.075);
+          });
+        }
+        playCheck() {
+          if (!this.enabled) return;
+          this.init();
+          if (!this.ctx) return;
+          const now = this.ctx.currentTime;
+          [0, 0.11].forEach(offset => {
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(190, now + offset);
+            osc.frequency.exponentialRampToValueAtTime(85, now + offset + 0.055);
+            gain.gain.setValueAtTime(0.22, now + offset);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.06);
+            osc.connect(gain).connect(this.ctx.destination);
+            osc.start(now + offset);
+            osc.stop(now + offset + 0.065);
+          });
+        }
+        playFold() {
+          if (!this.enabled) return;
+          this.init();
+          if (!this.ctx) return;
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(320, now);
+          osc.frequency.exponentialRampToValueAtTime(140, now + 0.14);
+          gain.gain.setValueAtTime(0.12, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+          osc.connect(gain).connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.16);
+        }
+        playWin() {
+          if (!this.enabled) return;
+          this.init();
+          if (!this.ctx) return;
+          const now = this.ctx.currentTime;
+          const notes = [523.25, 659.25, 783.99, 1046.5]; // C5 E5 G5 C6
+          notes.forEach((freq, i) => {
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(freq, now + i * 0.09);
+            gain.gain.setValueAtTime(0.14, now + i * 0.09);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.09 + 0.42);
+            osc.connect(gain).connect(this.ctx.destination);
+            osc.start(now + i * 0.09);
+            osc.stop(now + i * 0.09 + 0.45);
+          });
+        }
+      }
+
+      const sound = new SoundEngine();
+
+      /* =====================================================================
+       * 2. 常數定義與 AI 角色設定
+       * ===================================================================== */
+      const SUITS = [
+        { code: 's', symbol: '♠', red: false },
+        { code: 'h', symbol: '♥', red: true },
+        { code: 'd', symbol: '♦', red: true },
+        { code: 'c', symbol: '♣', red: false }
+      ];
+
+      const RANK_LABELS = {
+        2: '2', 3: '3', 4: '4', 5: '5', 6: '6', 7: '7', 8: '8',
+        9: '9', 10: '10', 11: 'J', 12: 'Q', 13: 'K', 14: 'A'
+      };
+
+      const HAND_NAMES = [
+        '高牌', '一對', '兩對', '三條', '順子',
+        '同花', '葫蘆', '四條', '同花順', '皇家同花順'
+      ];
+
+      const STAGE_NAMES = {
+        preflop: '翻牌前 (Pre-Flop)',
+        flop: '翻牌圈 (Flop)',
+        turn: '轉牌圈 (Turn)',
+        river: '河牌圈 (River)',
+        showdown: '攤牌結算 (Showdown)'
+      };
+
+      // 5 位具不同性格與頭像的 AI 對手
+      const AI_PERSONAS = [
+        { name: '陳大衛', title: '穩健型', avatar: '🕶️', style: 'tight', aggression: 0.48, bluff: 0.08, tightness: 0.56 },
+        { name: '林艾莉', title: '激進型', avatar: '🦊', style: 'aggressive', aggression: 0.78, bluff: 0.22, tightness: 0.36 },
+        { name: '張凱文', title: '詐唬型', avatar: '🎭', style: 'tricky', aggression: 0.65, bluff: 0.32, tightness: 0.42 },
+        { name: '蘇菲亞', title: '精算型', avatar: '🦉', style: 'calculated', aggression: 0.40, bluff: 0.05, tightness: 0.52 },
+        { name: '馬克思', title: '狂野型', avatar: '🦁', style: 'maniac', aggression: 0.85, bluff: 0.28, tightness: 0.26 }
+      ];
+
+      /* =====================================================================
+       * 3. 牌組與精準 7 選 5 牌型判定引擎
+       * ===================================================================== */
+      function createShuffledDeck() {
+        const deck = [];
+        let uid = 0;
+        for (const s of SUITS) {
+          for (let r = 2; r <= 14; r++) {
+            deck.push({
+              id: `${r}${s.code}_${uid++}`,
+              rank: r,
+              suit: s.code,
+              symbol: s.symbol,
+              red: s.red,
+              label: RANK_LABELS[r]
+            });
+          }
+        }
+        // Fisher-Yates 洗牌演算法
+        for (let i = deck.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [deck[i], deck[j]] = [deck[j], deck[i]];
+        }
+        return deck;
+      }
+
+      /**
+       * 評估精準 5 張牌的牌型與比較分數（完整處理踢腳牌與 A-2-3-4-5 最小順）
+       */
+      function evaluateFiveCards(cards) {
+        const sorted = [...cards].sort((a, b) => b.rank - a.rank);
+        const ranks = sorted.map(c => c.rank);
+        const isFlush = sorted.every(c => c.suit === sorted[0].suit);
+
+        // 檢查順子（含 A-2-3-4-5 最小順）
+        let isStraight = false;
+        let straightHigh = 0;
+        const uniqueRanks = [...new Set(ranks)];
+        if (uniqueRanks.length === 5) {
+          if (uniqueRanks[0] - uniqueRanks[4] === 4) {
+            isStraight = true;
+            straightHigh = uniqueRanks[0];
+          } else if (
+            uniqueRanks[0] === 14 &&
+            uniqueRanks[1] === 5 &&
+            uniqueRanks[2] === 4 &&
+            uniqueRanks[3] === 3 &&
+            uniqueRanks[4] === 2
+          ) {
+            isStraight = true;
+            straightHigh = 5;
+          }
+        }
+
+        // 統計點數出現次數
+        const countsMap = new Map();
+        for (const r of ranks) countsMap.set(r, (countsMap.get(r) || 0) + 1);
+        const groups = [...countsMap.entries()].sort((a, b) => {
+          if (b[1] !== a[1]) return b[1] - a[1];
+          return b[0] - a[0];
+        });
+
+        let category = 0;
+        let tiebreakers = [];
+
+        if (isFlush && isStraight) {
+          category = straightHigh === 14 ? 9 : 8;
+          tiebreakers = [straightHigh];
+        } else if (groups[0][1] === 4) {
+          category = 7;
+          tiebreakers = [groups[0][0], groups[1][0]];
+        } else if (groups[0][1] === 3 && groups[1][1] === 2) {
+          category = 6;
+          tiebreakers = [groups[0][0], groups[1][0]];
+        } else if (isFlush) {
+          category = 5;
+          tiebreakers = ranks;
+        } else if (isStraight) {
+          category = 4;
+          tiebreakers = [straightHigh];
+        } else if (groups[0][1] === 3) {
+          category = 3;
+          tiebreakers = [groups[0][0], groups[1][0], groups[2][0]];
+        } else if (groups[0][1] === 2 && groups[1][1] === 2) {
+          category = 2;
+          tiebreakers = [groups[0][0], groups[1][0], groups[2][0]];
+        } else if (groups[0][1] === 2) {
+          category = 1;
+          tiebreakers = [groups[0][0], groups[1][0], groups[2][0], groups[3][0]];
+        } else {
+          category = 0;
+          tiebreakers = ranks;
+        }
+
+        // 編碼成單一可精準比較的整數（15 進制安全範圍內）
+        let score = category;
+        for (let i = 0; i < 5; i++) {
+          score = score * 15 + (tiebreakers[i] || 0);
+        }
+
+        return {
+          score,
+          category,
+          name: HAND_NAMES[category],
+          bestCards: sorted
+        };
+      }
+
+      /**
+       * 從 N 張牌（2~7張）中選出最佳 5 張牌型；若為翻牌前 2 張則提供即時牌型提示
+       */
+      function evaluateBestHand(cards) {
+        if (!cards || cards.length === 0) return null;
+        if (cards.length < 5) {
+          // 翻牌前 2 張即時提示
+          const sorted = [...cards].sort((a, b) => b.rank - a.rank);
+          if (sorted.length >= 2 && sorted[0].rank === sorted[1].rank) {
+            return { score: 1, category: 1, name: `一對 (${sorted[0].label})`, bestCards: sorted };
+          }
+          return { score: 0, category: 0, name: `高牌 (${sorted[0].label})`, bestCards: sorted };
+        }
+
+        let best = null;
+        const n = cards.length;
+        // 枚舉 C(n, 5) 最多 21 種組合，精準且極快
+        for (let a = 0; a < n - 4; a++) {
+          for (let b = a + 1; b < n - 3; b++) {
+            for (let c = b + 1; c < n - 2; c++) {
+              for (let d = c + 1; d < n - 1; d++) {
+                for (let e = d + 1; e < n; e++) {
+                  const res = evaluateFiveCards([cards[a], cards[b], cards[c], cards[d], cards[e]]);
+                  if (!best || res.score > best.score) {
+                    best = res;
+                  }
+                }
+              }
+            }
+          }
+        }
+        return best;
+      }
+
+      /* =====================================================================
+       * 4. 遊戲狀態管理
+       * ===================================================================== */
+      const config = {
+        aiCount: 4,      // 預設 4 位 AI（5人局）
+        startChips: 2000,
+        smallBlind: 10,
+        bigBlind: 20
+      };
+
+      const state = {
+        started: false,
+        handNumber: 0,
+        sessionToken: 0, // 用於中斷舊局延遲任務
+        players: [],
+        deck: [],
+        communityCards: [],
+        stage: 'idle', // preflop, flop, turn, river, showdown
+        dealerIndex: -1,
+        sbIndex: -1,
+        bbIndex: -1,
+        currentPlayerIndex: -1,
+        currentBet: 0,
+        minRaise: 20,
+        pot: 0,
+        pots: [], // 主池與邊池陣列
+        showdownRevealed: false,
+        winningCardIds: new Set(),
+        winnerIds: new Set(),
+        showdownText: '',
+        isWaitingHuman: false,
+        activeTimers: []
+      };
+
+      function scheduleTask(fn, delay) {
+        const token = state.sessionToken;
+        const id = setTimeout(() => {
+          if (state.sessionToken !== token) return;
+          fn();
+        }, delay);
+        state.activeTimers.push(id);
+        return id;
+      }
+
+      function clearAllTimers() {
+        state.activeTimers.forEach(id => clearTimeout(id));
+        state.activeTimers = [];
+        state.sessionToken++;
+      }
+
+      /* =====================================================================
+       * 5. DOM 參照
+       * ===================================================================== */
+      const el = {
+        headerBlinds: document.getElementById('headerBlinds'),
+        headerHandNum: document.getElementById('headerHandNum'),
+        stageBadge: document.getElementById('stageBadge'),
+        potAmount: document.getElementById('potAmount'),
+        sidePotsContainer: document.getElementById('sidePotsContainer'),
+        communityCards: document.getElementById('communityCards'),
+        showdownBanner: document.getElementById('showdownBanner'),
+        seatsLayer: document.getElementById('seatsLayer'),
+        playerHandHint: document.getElementById('playerHandHint'),
+        turnStatusText: document.getElementById('turnStatusText'),
+        raisePanel: document.getElementById('raisePanel'),
+        raiseSlider: document.getElementById('raiseSlider'),
+        raiseAmountDisplay: document.getElementById('raiseAmountDisplay'),
+        sliderMinLabel: document.getElementById('sliderMinLabel'),
+        sliderMaxLabel: document.getElementById('sliderMaxLabel'),
+        actionButtons: document.getElementById('actionButtons'),
+        btnFold: document.getElementById('btnFold'),
+        btnCallCheck: document.getElementById('btnCallCheck'),
+        callCheckMainText: document.getElementById('callCheckMainText'),
+        callCheckSubText: document.getElementById('callCheckSubText'),
+        btnRaise: document.getElementById('btnRaise'),
+        raiseMainText: document.getElementById('raiseMainText'),
+        raiseSubText: document.getElementById('raiseSubText'),
+        nextHandBar: document.getElementById('nextHandBar'),
+        btnNextHand: document.getElementById('btnNextHand'),
+        setupModal: document.getElementById('setupModal'),
+        btnCancelSetup: document.getElementById('btnCancelSetup'),
+        btnStartGame: document.getElementById('btnStartGame'),
+        handRankModal: document.getElementById('handRankModal'),
+        btnHandRank: document.getElementById('btnHandRank'),
+        btnCloseHandRank: document.getElementById('btnCloseHandRank'),
+        btnSound: document.getElementById('btnSound'),
+        soundIcon: document.getElementById('soundIcon'),
+        soundLabel: document.getElementById('soundLabel'),
+        btnSettings: document.getElementById('btnSettings'),
+        gameOverModal: document.getElementById('gameOverModal'),
+        gameOverIcon: document.getElementById('gameOverIcon'),
+        gameOverTitle: document.getElementById('gameOverTitle'),
+        gameOverDesc: document.getElementById('gameOverDesc'),
+        btnRebuy: document.getElementById('btnRebuy'),
+        btnRestartAll: document.getElementById('btnRestartAll')
+      };
+
+      /* =====================================================================
+       * 6. 座位座標佈局（電腦橫向橢圓 / 手機直式緊湊橢圓）
+       * ===================================================================== */
+      function getSeatCoords(totalPlayers, seatIdx, isMobile) {
+        // seatIdx === 0 永遠為真人玩家（牌桌正下方）
+        if (seatIdx === 0) {
+          return isMobile
+            ? { left: '50%', top: '95%' }
+            : { left: '50%', top: '96%' };
+        }
+
+        const aiTotal = totalPlayers - 1; // 2 ~ 5 位 AI
+        const aiPos = seatIdx - 1;
+
+        if (isMobile) {
+          // 手機直式牌桌：精準防重疊座標
+          const mobileLayouts = {
+            2: [
+              { left: '16%', top: '12%' },
+              { left: '84%', top: '12%' }
+            ],
+            3: [
+              { left: '6%', top: '34%' },
+              { left: '50%', top: '2%' },
+              { left: '94%', top: '34%' }
+            ],
+            4: [
+              { left: '4%', top: '52%' },
+              { left: '18%', top: '8%' },
+              { left: '82%', top: '8%' },
+              { left: '96%', top: '52%' }
+            ],
+            5: [
+              { left: '3%', top: '58%' },
+              { left: '6%', top: '18%' },
+              { left: '50%', top: '1%' },
+              { left: '94%', top: '18%' },
+              { left: '97%', top: '58%' }
+            ]
+          };
+          return mobileLayouts[aiTotal][aiPos];
+        } else {
+          // 電腦寬螢幕橫向橢圓桌
+          const desktopLayouts = {
+            2: [
+              { left: '22%', top: '4%' },
+              { left: '78%', top: '4%' }
+            ],
+            3: [
+              { left: '4%', top: '46%' },
+              { left: '50%', top: '1%' },
+              { left: '96%', top: '46%' }
+            ],
+            4: [
+              { left: '4%', top: '56%' },
+              { left: '22%', top: '3%' },
+              { left: '78%', top: '3%' },
+              { left: '96%', top: '56%' }
+            ],
+            5: [
+              { left: '3%', top: '58%' },
+              { left: '14%', top: '8%' },
+              { left: '50%', top: '0%' },
+              { left: '86%', top: '8%' },
+              { left: '97%', top: '58%' }
+            ]
+          };
+          return desktopLayouts[aiTotal][aiPos];
+        }
+      }
+
+      /* =====================================================================
+       * 7. 撲克牌 HTML 產生器
+       * ===================================================================== */
+      function buildCardHTML(card, sizeClass, faceDown = false, isWinner = false, isDimmed = false, animateDeal = false) {
+        const flipClass = faceDown ? 'is-flipped' : '';
+        const glowClass = isWinner ? 'card-winner-glow' : '';
+        const dimClass = isDimmed ? 'card-dimmed' : '';
+        const dealClass = animateDeal ? 'deal-in' : '';
+        const colorClass = card && card.red ? 'red' : '';
+        const rankText = card ? card.label : '';
+        const suitSymbol = card ? card.symbol : '';
+
+        return `
+          <div class="card-slot ${sizeClass} ${glowClass} ${dimClass}">
+            <div class="playing-card ${flipClass} ${dealClass}">
+              <div class="card-face card-front ${colorClass}">
+                <div class="flex flex-col items-start leading-none">
+                  <span class="font-black text-xs md:text-base tracking-tighter">${rankText}</span>
+                  <span class="text-[10px] md:text-xs leading-none">${suitSymbol}</span>
+                </div>
+                <div class="absolute inset-0 flex items-center justify-center pointer-events-none">
+                  <span class="text-xl md:text-3xl opacity-90">${suitSymbol}</span>
+                </div>
+                <div class="flex flex-col items-end leading-none rotate-180">
+                  <span class="font-black text-xs md:text-base tracking-tighter">${rankText}</span>
+                </div>
+              </div>
+              <div class="card-face card-back">
+                <div class="card-back-inner">
+                  <span class="text-amber-400/70 text-xs md:text-base">♠</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      /* =====================================================================
+       * 8. 底池與邊池 (Side Pots) 精準計算
+       * ===================================================================== */
+      function calculatePots() {
+        const contributors = state.players.filter(p => p.totalBet > 0);
+        const uniqueLevels = [...new Set(contributors.map(p => p.totalBet))].sort((a, b) => a - b);
+        const pots = [];
+        let prevLevel = 0;
+
+        for (const level of uniqueLevels) {
+          let amount = 0;
+          const eligible = [];
+          for (const p of state.players) {
+            const contrib = Math.max(0, Math.min(p.totalBet, level) - prevLevel);
+            amount += contrib;
+            if (!p.folded && !p.eliminated && p.totalBet >= level) {
+              eligible.push(p.id);
+            }
+          }
+          if (amount > 0) {
+            const prevPot = pots[pots.length - 1];
+            // 若參與資格名單與前一池完全一致（通常是棄牌玩家的死錢），直接合併
+            if (prevPot && prevPot.eligible.length === eligible.length && prevPot.eligible.every((id, i) => id === eligible[i])) {
+              prevPot.amount += amount;
+            } else {
+              pots.push({ amount, eligible });
+            }
+          }
+          prevLevel = level;
+        }
+        state.pots = pots;
+        state.pot = pots.reduce((sum, p) => sum + p.amount, 0);
+      }
+
+      /* =====================================================================
+       * 9. 遊戲初始化與新局啟動
+       * ===================================================================== */
+      function initNewGame() {
+        clearAllTimers();
+        state.started = true;
+        state.handNumber = 0;
+        state.dealerIndex = -1;
+        state.players = [];
+
+        // 座位 0：真人玩家
+        state.players.push({
+          id: 0,
+          name: '您 (玩家)',
+          title: 'VIP',
+          avatar: '👑',
+          isHuman: true,
+          chips: config.startChips,
+          cards: [],
+          roundBet: 0,
+          totalBet: 0,
+          folded: false,
+          allIn: false,
+          eliminated: false,
+          actedThisRound: false,
+          lastAction: '',
+          lastActionType: ''
+        });
+
+        // 座位 1..aiCount：AI 對手
+        for (let i = 0; i < config.aiCount; i++) {
+          const persona = AI_PERSONAS[i];
+          state.players.push({
+            id: i + 1,
+            name: persona.name,
+            title: persona.title,
+            avatar: persona.avatar,
+            persona,
+            isHuman: false,
+            chips: config.startChips,
+            cards: [],
+            roundBet: 0,
+            totalBet: 0,
+            folded: false,
+            allIn: false,
+            eliminated: false,
+            actedThisRound: false,
+            lastAction: '',
+            lastActionType: ''
+          });
+        }
+
+        el.headerBlinds.textContent = `盲注 ${config.smallBlind}/${config.bigBlind}`;
+        el.setupModal.classList.add('hidden');
+        el.gameOverModal.classList.add('hidden');
+        startNextHand();
+      }
+
+      function getNextActiveIndex(fromIndex, requireNotFolded = false, requireCanAct = false) {
+        const n = state.players.length;
+        for (let step = 1; step <= n; step++) {
+          const idx = (fromIndex + step) % n;
+          const p = state.players[idx];
+          if (p.eliminated) continue;
+          if (requireNotFolded && p.folded) continue;
+          if (requireCanAct && (p.folded || p.allIn || p.chips <= 0)) continue;
+          return idx;
+        }
+        return -1;
+      }
+
+      function startNextHand() {
+        clearAllTimers();
+
+        // 標記破產玩家
+        for (const p of state.players) {
+          if (p.chips <= 0) p.eliminated = true;
+        }
+
+        const human = state.players[0];
+        const aliveAIs = state.players.filter(p => !p.isHuman && !p.eliminated);
+
+        // 檢查勝負結算
+        if (human.eliminated) {
+          showGameOverModal(false);
+          return;
+        }
+        if (aliveAIs.length === 0) {
+          showGameOverModal(true);
+          return;
+        }
+
+        state.handNumber++;
+        state.deck = createShuffledDeck();
+        state.communityCards = [];
+        state.stage = 'preflop';
+        state.currentBet = 0;
+        state.minRaise = config.bigBlind;
+        state.pot = 0;
+        state.pots = [];
+        state.showdownRevealed = false;
+        state.winningCardIds = new Set();
+        state.winnerIds = new Set();
+        state.showdownText = '';
+        state.isWaitingHuman = false;
+
+        el.headerHandNum.textContent = `第 ${state.handNumber} 局`;
+        el.showdownBanner.classList.add('hidden');
+        el.nextHandBar.classList.add('hidden');
+        el.actionButtons.classList.remove('hidden');
+
+        // 重置存活玩家狀態
+        for (const p of state.players) {
+          p.cards = [];
+          p.roundBet = 0;
+          p.totalBet = 0;
+          p.folded = p.eliminated;
+          p.allIn = false;
+          p.actedThisRound = false;
+          p.lastAction = '';
+          p.lastActionType = '';
+        }
+
+        // 輪轉莊家按鈕 (D)
+        if (state.dealerIndex === -1) {
+          state.dealerIndex = Math.floor(Math.random() * state.players.length);
+          if (state.players[state.dealerIndex].eliminated) {
+            state.dealerIndex = getNextActiveIndex(state.dealerIndex);
+          }
+        } else {
+          state.dealerIndex = getNextActiveIndex(state.dealerIndex);
+        }
+
+        const alivePlayers = state.players.filter(p => !p.eliminated);
+        const isHeadsUp = alivePlayers.length === 2;
+
+        // 處理兩人殘局 (Heads-up) 盲注規則：莊家為小盲，另一人為大盲
+        if (isHeadsUp) {
+          state.sbIndex = state.dealerIndex;
+          state.bbIndex = getNextActiveIndex(state.dealerIndex);
+        } else {
+          state.sbIndex = getNextActiveIndex(state.dealerIndex);
+          state.bbIndex = getNextActiveIndex(state.sbIndex);
+        }
+
+        // 發給每位存活玩家兩張手牌
+        for (let c = 0; c < 2; c++) {
+          for (const p of state.players) {
+            if (!p.eliminated) {
+              p.cards.push(state.deck.pop());
+            }
+          }
+        }
+        sound.playCard();
+
+        // 收取小盲與大盲注
+        postBlind(state.sbIndex, config.smallBlind, '小盲');
+        postBlind(state.bbIndex, config.bigBlind, '大盲');
+        state.currentBet = Math.max(state.players[state.sbIndex].roundBet, state.players[state.bbIndex].roundBet);
+        state.minRaise = config.bigBlind;
+        calculatePots();
+
+        // 翻牌前第一位行動者：兩人局為莊家(小盲)，三人以上為大盲左手邊 (UTG)
+        state.currentPlayerIndex = isHeadsUp
+          ? state.sbIndex
+          : getNextActiveIndex(state.bbIndex, true, true);
+
+        // 若大盲或小盲直接 All-in 導致沒人可行動，交由回合檢查處理
+        if (state.currentPlayerIndex === -1 || state.players[state.currentPlayerIndex].allIn) {
+          state.currentPlayerIndex = getNextActiveIndex(state.bbIndex, true, true);
+        }
+
+        renderAll(true);
+        scheduleTask(() => proceedTurn(), 450);
+      }
+
+      function postBlind(playerIdx, amount, label) {
+        const p = state.players[playerIdx];
+        const actual = Math.min(p.chips, amount);
+        p.chips -= actual;
+        p.roundBet += actual;
+        p.totalBet += actual;
+        if (p.chips === 0) {
+          p.allIn = true;
+          p.lastAction = `ALL IN $${actual}`;
+          p.lastActionType = 'allin';
+        } else {
+          p.lastAction = `${label} $${actual}`;
+          p.lastActionType = 'blind';
+        }
+      }
+
+      /* =====================================================================
+       * 10. 下注回合流轉與階段推進
+       * ===================================================================== */
+      function getRemainingNonFolded() {
+        return state.players.filter(p => !p.eliminated && !p.folded);
+      }
+
+      function getCanActPlayers() {
+        return state.players.filter(p => !p.eliminated && !p.folded && !p.allIn && p.chips > 0);
+      }
+
+      function isBettingRoundComplete() {
+        const remaining = getRemainingNonFolded();
+        if (remaining.length <= 1) return true;
+
+        const canAct = getCanActPlayers();
+        // 若最多只剩 1 位有籌碼可行動，且他已跟平目前最高注額，則不需再下注
+        if (canAct.length === 0) return true;
+        if (canAct.length === 1 && canAct[0].roundBet >= state.currentBet) return true;
+
+        return canAct.every(p => p.actedThisRound && p.roundBet === state.currentBet);
+      }
+
+      function proceedTurn() {
+        const remaining = getRemainingNonFolded();
+        if (remaining.length === 1) {
+          // 僅剩一人未棄牌，直接獲勝
+          awardUncontestedPot(remaining[0]);
+          return;
+        }
+
+        if (isBettingRoundComplete()) {
+          advanceStage();
+          return;
+        }
+
+        // 確保目前行動者有效
+        let idx = state.currentPlayerIndex;
+        if (idx === -1 || state.players[idx].folded || state.players[idx].allIn || state.players[idx].eliminated) {
+          idx = getNextActiveIndex(idx === -1 ? state.dealerIndex : idx, true, true);
+          state.currentPlayerIndex = idx;
+        }
+
+        if (idx === -1) {
+          advanceStage();
+          return;
+        }
+
+        const current = state.players[idx];
+        renderAll(false);
+
+        if (current.isHuman) {
+          state.isWaitingHuman = true;
+          updateHumanControls();
+          el.turnStatusText.textContent = '輪到您行動！';
+        } else {
+          state.isWaitingHuman = false;
+          disableHumanControls();
+          el.turnStatusText.textContent = `${current.name} 思考中...`;
+          // 自然的 AI 思考延遲 (600ms ~ 1100ms)
+          const thinkTime = 600 + Math.floor(Math.random() * 500);
+          scheduleTask(() => executeAITurn(current), thinkTime);
+        }
+      }
+
+      function applyPlayerAction(player, action, raiseToAmount = 0) {
+        if (action === 'fold') {
+          player.folded = true;
+          player.actedThisRound = true;
+          player.lastAction = '棄牌';
+          player.lastActionType = 'fold';
+          sound.playFold();
+        } else if (action === 'check') {
+          player.actedThisRound = true;
+          player.lastAction = '過牌';
+          player.lastActionType = 'check';
+          sound.playCheck();
+        } else if (action === 'call') {
+          const toCall = Math.min(player.chips, Math.max(0, state.currentBet - player.roundBet));
+          player.chips -= toCall;
+          player.roundBet += toCall;
+          player.totalBet += toCall;
+          player.actedThisRound = true;
+          if (player.chips === 0) {
+            player.allIn = true;
+            player.lastAction = `ALL IN`;
+            player.lastActionType = 'allin';
+          } else {
+            player.lastAction = `跟注 $${toCall}`;
+            player.lastActionType = 'call';
+          }
+          sound.playChip();
+        } else if (action === 'raise') {
+          const maxTotalThisRound = player.roundBet + player.chips;
+          const target = Math.min(maxTotalThisRound, Math.max(raiseToAmount, state.currentBet));
+          const added = target - player.roundBet;
+          player.chips -= added;
+          player.roundBet = target;
+          player.totalBet += added;
+          player.actedThisRound = true;
+
+          if (target > state.currentBet) {
+            const raiseDiff = target - state.currentBet;
+            if (raiseDiff >= state.minRaise) {
+              state.minRaise = raiseDiff;
+            }
+            state.currentBet = target;
+            // 有新加注，其餘未棄牌且未 All-in 玩家需重新表態
+            for (const p of state.players) {
+              if (p.id !== player.id && !p.folded && !p.allIn && !p.eliminated) {
+                p.actedThisRound = false;
+              }
+            }
+          }
+
+          if (player.chips === 0) {
+            player.allIn = true;
+            player.lastAction = `ALL IN $${player.roundBet}`;
+            player.lastActionType = 'allin';
+          } else {
+            player.lastAction = `加注 $${player.roundBet}`;
+            player.lastActionType = 'raise';
+          }
+          sound.playChip();
+        }
+
+        calculatePots();
+        state.isWaitingHuman = false;
+        disableHumanControls();
+
+        // 切換至下一位可行動玩家
+        state.currentPlayerIndex = getNextActiveIndex(player.id, true, true);
+        renderAll(false);
+        scheduleTask(() => proceedTurn(), 320);
+      }
+
+      function advanceStage() {
+        // 清除本輪下注額與動作標籤
+        for (const p of state.players) {
+          p.roundBet = 0;
+          p.actedThisRound = false;
+          if (!p.folded && !p.allIn && !p.eliminated) {
+            p.lastAction = '';
+            p.lastActionType = '';
+          }
+        }
+        state.currentBet = 0;
+        state.minRaise = config.bigBlind;
+        state.currentPlayerIndex = -1;
+
+        if (state.stage === 'preflop') {
+          state.stage = 'flop';
+          state.deck.pop(); // 銷牌
+          state.communityCards.push(state.deck.pop(), state.deck.pop(), state.deck.pop());
+          sound.playCard();
+        } else if (state.stage === 'flop') {
+          state.stage = 'turn';
+          state.deck.pop();
+          state.communityCards.push(state.deck.pop());
+          sound.playCard();
+        } else if (state.stage === 'turn') {
+          state.stage = 'river';
+          state.deck.pop();
+          state.communityCards.push(state.deck.pop());
+          sound.playCard();
+        } else if (state.stage === 'river') {
+          runShowdown();
+          return;
+        }
+
+        renderAll(true);
+
+        // 若全場只剩 <=1 人還能下注（例如已經 All-in 跑馬），自動發完公牌直達攤牌
+        const canAct = getCanActPlayers();
+        if (canAct.length <= 1) {
+          el.turnStatusText.textContent = '全員鎖定底池，自動發牌中...';
+          scheduleTask(() => advanceStage(), 950);
+          return;
+        }
+
+        // 翻牌後永遠由莊家左手邊第一位未棄牌可行動玩家開始
+        state.currentPlayerIndex = getNextActiveIndex(state.dealerIndex, true, true);
+        scheduleTask(() => proceedTurn(), 550);
+      }
+
+      /* =====================================================================
+       * 11. 攤牌結算 (Showdown)、平手分池 (Split Pot) 與邊池分配
+       * ===================================================================== */
+      function awardUncontestedPot(winner) {
+        calculatePots();
+        const wonAmount = state.pot;
+        winner.chips += wonAmount;
+        state.stage = 'showdown';
+        state.currentPlayerIndex = -1;
+        state.winnerIds = new Set([winner.id]);
+        state.showdownText = `${winner.name} 贏得底池 $${wonAmount}（其餘對手棄牌）`;
+        sound.playWin();
+        finishHandUI();
+      }
+
+      function runShowdown() {
+        calculatePots();
+        state.stage = 'showdown';
+        state.showdownRevealed = true;
+        state.currentPlayerIndex = -1;
+
+        const contenders = getRemainingNonFolded();
+        const evalMap = new Map();
+        for (const p of contenders) {
+          evalMap.set(p.id, evaluateBestHand([...p.cards, ...state.communityCards]));
+        }
+
+        const totalWonByPlayer = new Map();
+        const winnerHandNames = new Map();
+        const winningCardIds = new Set();
+
+        for (const pot of state.pots) {
+          const eligiblePlayers = pot.eligible
+            .map(id => state.players[id])
+            .filter(p => p && !p.folded);
+
+          if (eligiblePlayers.length === 0) continue;
+
+          if (eligiblePlayers.length === 1) {
+            // 未被跟注的溢出邊池退還給該玩家
+            const solo = eligiblePlayers[0];
+            solo.chips += pot.amount;
+            totalWonByPlayer.set(solo.id, (totalWonByPlayer.get(solo.id) || 0) + pot.amount);
+            continue;
+          }
+
+          let bestScore = -1;
+          let potWinners = [];
+          for (const p of eligiblePlayers) {
+            const ev = evalMap.get(p.id);
+            if (ev.score > bestScore) {
+              bestScore = ev.score;
+              potWinners = [p];
+            } else if (ev.score === bestScore) {
+              potWinners.push(p);
+            }
+          }
+
+          const share = Math.floor(pot.amount / potWinners.length);
+          let remainder = pot.amount - share * potWinners.length;
+
+          // 依莊家左手邊順序分配無法整除的零頭籌碼
+          const orderedWinners = [...potWinners].sort((a, b) => {
+            const distA = (a.id - state.dealerIndex - 1 + state.players.length) % state.players.length;
+            const distB = (b.id - state.dealerIndex - 1 + state.players.length) % state.players.length;
+            return distA - distB;
+          });
+
+          for (const w of orderedWinners) {
+            const extra = remainder > 0 ? 1 : 0;
+            if (remainder > 0) remainder--;
+            const gain = share + extra;
+            w.chips += gain;
+            totalWonByPlayer.set(w.id, (totalWonByPlayer.get(w.id) || 0) + gain);
+            const ev = evalMap.get(w.id);
+            winnerHandNames.set(w.id, ev.name);
+            ev.bestCards.forEach(c => winningCardIds.add(c.id));
+          }
+        }
+
+        state.winningCardIds = winningCardIds;
+        state.winnerIds = new Set([...totalWonByPlayer.keys()]);
+
+        const summaryParts = [];
+        for (const [pid, amt] of totalWonByPlayer.entries()) {
+          const p = state.players[pid];
+          const hName = winnerHandNames.get(pid) || evalMap.get(pid)?.name || '';
+          summaryParts.push(`${p.name} (${hName}) +$${amt}`);
+        }
+        state.showdownText = summaryParts.length > 1
+          ? `平手/邊池結算：${summaryParts.join(' ｜ ')}`
+          : `🏆 ${summaryParts[0]}`;
+
+        sound.playWin();
+        finishHandUI();
+      }
+
+      function finishHandUI() {
+        state.isWaitingHuman = false;
+        disableHumanControls();
+        el.actionButtons.classList.add('hidden');
+        el.raisePanel.classList.add('hidden');
+        el.nextHandBar.classList.remove('hidden');
+        el.showdownBanner.textContent = state.showdownText;
+        el.showdownBanner.classList.remove('hidden');
+        el.turnStatusText.textContent = '本局結算完成';
+        renderAll(false);
+      }
+
+      /* =====================================================================
+       * 12. 智慧 AI 決策系統
+       * ===================================================================== */
+      function estimatePreFlopStrength(cards) {
+        const r1 = Math.max(cards[0].rank, cards[1].rank);
+        const r2 = Math.min(cards[0].rank, cards[1].rank);
+        const suited = cards[0].suit === cards[1].suit;
+        const gap = r1 - r2;
+
+        let score = 0;
+        if (r1 === r2) {
+          // 口袋對子：22 (~0.52) ~ AA (0.98)
+          score = 0.48 + ((r1 - 2) / 12) * 0.50;
+        } else {
+          // 高牌基礎分
+          score = ((r1 - 2) * 1.4 + (r2 - 2) * 0.9) / 30;
+          if (suited) score += 0.08;
+          if (gap === 1) score += 0.06;
+          else if (gap === 2) score += 0.03;
+          else if (gap >= 5) score -= 0.06;
+          if (r1 === 14 && r2 >= 10) score += 0.14;
+        }
+        return Math.max(0.08, Math.min(0.98, score));
+      }
+
+      function estimatePostFlopStrength(playerCards, community) {
+        const all = [...playerCards, ...community];
+        const ev = evaluateBestHand(all);
+        // 根據牌型級別給定基礎勝率估計
+        const baseByCategory = [0.22, 0.48, 0.68, 0.78, 0.85, 0.89, 0.94, 0.97, 0.99, 1.0];
+        let strength = baseByCategory[ev.category];
+
+        // 細調：一對時若為頂對或高對加分
+        if (ev.category === 1) {
+          const boardMax = Math.max(...community.map(c => c.rank));
+          const hasTopPair = playerCards.some(c => c.rank >= boardMax);
+          if (hasTopPair) strength += 0.12;
+        }
+
+        // 聽牌潛力（未到河牌前檢查同花聽牌或順子聽牌）
+        if (community.length < 5 && ev.category < 4) {
+          const suitCounts = {};
+          all.forEach(c => { suitCounts[c.suit] = (suitCounts[c.suit] || 0) + 1; });
+          if (Object.values(suitCounts).some(cnt => cnt === 4)) {
+            strength += 0.16; // 同花聽牌
+          }
+          const uniq = [...new Set(all.map(c => c.rank))].sort((a, b) => a - b);
+          for (let i = 0; i <= uniq.length - 4; i++) {
+            if (uniq[i + 3] - uniq[i] <= 4) {
+              strength += 0.11; // 順子聽牌
+              break;
+            }
+          }
+        }
+        return Math.max(0.1, Math.min(0.99, strength));
+      }
+
+      function executeAITurn(ai) {
+        const persona = ai.persona;
+        const toCall = Math.max(0, state.currentBet - ai.roundBet);
+        const canCheck = toCall === 0;
+        const potOdds = toCall > 0 ? toCall / (state.pot + toCall) : 0;
+
+        let strength = state.stage === 'preflop'
+          ? estimatePreFlopStrength(ai.cards)
+          : estimatePostFlopStrength(ai.cards, state.communityCards);
+
+        // 加入性格微調與輕微隨機性
+        const noise = (Math.random() - 0.5) * 0.14;
+        const effectiveStrength = Math.max(0.05, Math.min(0.99, strength + noise));
+        const isBluffing = Math.random() < persona.bluff && state.stage !== 'preflop';
+
+        const minRaiseTo = Math.min(ai.roundBet + ai.chips, Math.max(state.currentBet + state.minRaise, config.bigBlind * 2));
+        const canRaise = ai.chips > toCall && getCanActPlayers().length > 1;
+
+        // 決策樹
+        if (canCheck) {
+          // 可免費過牌
+          if (canRaise && (effectiveStrength > 0.64 || (isBluffing && Math.random() < 0.6))) {
+            const betFactor = effectiveStrength > 0.82 ? 0.75 : 0.5;
+            const desired = Math.max(minRaiseTo, Math.round((state.pot * betFactor) / config.smallBlind) * config.smallBlind);
+            const finalTarget = Math.min(ai.roundBet + ai.chips, Math.max(minRaiseTo, desired));
+            applyPlayerAction(ai, 'raise', finalTarget);
+          } else {
+            applyPlayerAction(ai, 'check');
+          }
+          return;
+        }
+
+        // 面臨下注（需要跟注、加注或棄牌）
+        const stackRatio = toCall / Math.max(1, ai.chips);
+
+        // 牌力極強：加注或全下
+        if (canRaise && effectiveStrength > (0.76 - persona.aggression * 0.12)) {
+          const multiplier = effectiveStrength > 0.88 ? 2.8 : 2.1;
+          let target = Math.round((state.currentBet * multiplier) / config.smallBlind) * config.smallBlind;
+          target = Math.max(minRaiseTo, target);
+          // 避免短碼剩下零碎籌碼，直接 All-in
+          if (target >= ai.roundBet + ai.chips * 0.78) {
+            target = ai.roundBet + ai.chips;
+          }
+          applyPlayerAction(ai, 'raise', target);
+          return;
+        }
+
+        // 詐唬反加注
+        if (canRaise && isBluffing && stackRatio < 0.35 && Math.random() < 0.35) {
+          applyPlayerAction(ai, 'raise', minRaiseTo);
+          return;
+        }
+
+        // 依底池賠率與手牌強度決定是否跟注
+        const callThreshold = Math.max(potOdds + (persona.tightness - 0.35) * 0.25, 0.28);
+        if (effectiveStrength >= callThreshold || (toCall <= config.bigBlind && effectiveStrength >= 0.25)) {
+          // 若面對超大 All-in，弱牌應理性棄牌
+          if (stackRatio > 0.65 && effectiveStrength < 0.56) {
+            applyPlayerAction(ai, 'fold');
+          } else {
+            applyPlayerAction(ai, 'call');
+          }
+          return;
+        }
+
+        applyPlayerAction(ai, 'fold');
+      }
+
+      /* =====================================================================
+       * 13. 真人玩家操作面板控制
+       * ===================================================================== */
+      function disableHumanControls() {
+        el.btnFold.disabled = true;
+        el.btnCallCheck.disabled = true;
+        el.btnRaise.disabled = true;
+        el.raisePanel.classList.add('hidden');
+      }
+
+      function updateHumanControls() {
+        const human = state.players[0];
+        if (!state.isWaitingHuman || human.folded || human.allIn || human.eliminated) {
+          disableHumanControls();
+          return;
+        }
+
+        const toCall = Math.max(0, state.currentBet - human.roundBet);
+        const maxTotal = human.roundBet + human.chips;
+        const canCheck = toCall === 0;
+
+        el.btnFold.disabled = false;
+        el.btnCallCheck.disabled = false;
+
+        if (canCheck) {
+          el.callCheckMainText.textContent = '過牌';
+          el.callCheckSubText.textContent = 'Check';
+        } else if (toCall >= human.chips) {
+          el.callCheckMainText.textContent = `ALL IN $${human.chips}`;
+          el.callCheckSubText.textContent = '跟注全下';
+        } else {
+          el.callCheckMainText.textContent = `跟注 $${toCall}`;
+          el.callCheckSubText.textContent = 'Call';
+        }
+
+        // 計算可加注範圍
+        const minRaiseTo = Math.min(maxTotal, Math.max(state.currentBet + state.minRaise, config.bigBlind));
+        const canRaise = human.chips > toCall && maxTotal > state.currentBet;
+
+        if (canRaise) {
+          el.btnRaise.disabled = false;
+          el.raisePanel.classList.remove('hidden');
+          el.raiseSlider.min = minRaiseTo;
+          el.raiseSlider.max = maxTotal;
+          el.raiseSlider.step = Math.min(config.smallBlind, Math.max(1, maxTotal - minRaiseTo));
+          el.raiseSlider.value = minRaiseTo;
+          el.sliderMinLabel.textContent = `$${minRaiseTo}`;
+          el.sliderMaxLabel.textContent = `$${maxTotal}`;
+          syncRaiseDisplay(minRaiseTo, maxTotal);
+        } else {
+          el.btnRaise.disabled = true;
+          el.raisePanel.classList.add('hidden');
+          el.raiseMainText.textContent = '加注';
+          el.raiseSubText.textContent = '無法加注';
+        }
+      }
+
+      function syncRaiseDisplay(val, maxTotal) {
+        const numeric = Math.min(maxTotal, Math.max(Number(el.raiseSlider.min), Number(val)));
+        el.raiseSlider.value = numeric;
+        el.raiseAmountDisplay.textContent = numeric;
+        if (numeric >= maxTotal) {
+          el.raiseMainText.textContent = `ALL IN`;
+          el.raiseSubText.textContent = `$${numeric}`;
+        } else {
+          el.raiseMainText.textContent = state.currentBet === 0 ? `下注 $${numeric}` : `加注 $${numeric}`;
+          el.raiseSubText.textContent = state.currentBet === 0 ? 'Bet' : 'Raise';
+        }
+      }
+
+      /* =====================================================================
+       * 14. 畫面渲染（牌桌、公共牌、座位、底池、即時牌型）
+       * ===================================================================== */
+      function renderAll(animateNewCards = false) {
+        const isMobile = window.innerWidth <= 768;
+
+        // 階段標籤與底池
+        el.stageBadge.textContent = STAGE_NAMES[state.stage] || '準備開局';
+        el.potAmount.textContent = state.pot.toLocaleString();
+
+        // 邊池顯示（若大於 1 個池）
+        if (state.pots.length > 1) {
+          el.sidePotsContainer.innerHTML = state.pots.map((p, idx) => `
+            <span class="px-2 py-0.5 rounded-full bg-black/55 border border-amber-400/35 text-[10px] md:text-xs text-amber-200 font-semibold">
+              ${idx === 0 ? '主池' : `邊池${idx}`} $${p.amount}
+            </span>
+          `).join('');
+        } else {
+          el.sidePotsContainer.innerHTML = '';
+        }
+
+        // 公共牌渲染（永遠 5 格，未發出顯示半透明虛線槽）
+        let commHTML = '';
+        for (let i = 0; i < 5; i++) {
+          const card = state.communityCards[i];
+          if (card) {
+            const isWinCard = state.showdownRevealed && state.winningCardIds.has(card.id);
+            const isDim = state.showdownRevealed && state.winningCardIds.size > 0 && !isWinCard;
+            const shouldAnim = animateNewCards && (
+              (state.stage === 'flop' && i < 3) ||
+              (state.stage === 'turn' && i === 3) ||
+              (state.stage === 'river' && i === 4)
+            );
+            commHTML += buildCardHTML(card, 'card-community', false, isWinCard, isDim, shouldAnim);
+          } else {
+            commHTML += `
+              <div class="card-community rounded-lg border border-dashed border-amber-300/20 bg-black/15 flex items-center justify-center">
+                <span class="text-amber-300/15 text-lg">♠</span>
+              </div>
+            `;
+          }
+        }
+        el.communityCards.innerHTML = commHTML;
+
+        // 玩家目前最佳牌型即時提示
+        const human = state.players[0];
+        if (human && !human.eliminated && human.cards.length > 0) {
+          if (human.folded) {
+            el.playerHandHint.innerHTML = `<span class="w-2 h-2 rounded-full bg-rose-500"></span><span class="text-slate-400">本局已棄牌</span>`;
+          } else {
+            const best = evaluateBestHand([...human.cards, ...state.communityCards]);
+            el.playerHandHint.innerHTML = `
+              <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+              <span>目前牌型：<strong class="text-yellow-300">${best ? best.name : '—'}</strong></span>
+            `;
+          }
+        } else {
+          el.playerHandHint.innerHTML = `<span class="w-2 h-2 rounded-full bg-slate-500"></span><span>目前牌型：—</span>`;
+        }
+
+        // 渲染所有座位
+        const total = state.players.length;
+        let seatsHTML = '';
+
+        for (let i = 0; i < total; i++) {
+          const p = state.players[i];
+          const coords = getSeatCoords(total, i, isMobile);
+          const isTurn = state.currentPlayerIndex === i && state.stage !== 'showdown';
+          const isWinner = state.winnerIds.has(p.id);
+          const isDealer = state.dealerIndex === i && !p.eliminated;
+
+          const activeRing = isWinner ? 'seat-winner' : (isTurn ? 'seat-active' : '');
+          const opacityClass = p.eliminated ? 'opacity-40 grayscale' : (p.folded ? 'opacity-55' : '');
+
+          // 動作標籤樣式
+          let badgeColor = 'bg-slate-800 text-slate-200 border-slate-500/40';
+          if (p.lastActionType === 'fold') badgeColor = 'bg-rose-900/95 text-rose-200 border-rose-400/50';
+          else if (p.lastActionType === 'check') badgeColor = 'bg-sky-900/95 text-sky-100 border-sky-400/50';
+          else if (p.lastActionType === 'call') badgeColor = 'bg-emerald-900/95 text-emerald-100 border-emerald-400/50';
+          else if (p.lastActionType === 'raise') badgeColor = 'bg-amber-600/95 text-black font-black border-yellow-200';
+          else if (p.lastActionType === 'allin') badgeColor = 'bg-gradient-to-r from-rose-600 to-amber-500 text-white font-black border-yellow-200';
+
+          const actionBadgeHTML = p.lastAction
+            ? `<div class="action-badge absolute -top-5 left-1/2 -translate-x-1/2 whitespace-nowrap px-2 py-0.5 rounded-full text-[10px] md:text-xs font-bold border shadow-md z-30 ${badgeColor}">${p.lastAction}</div>`
+            : '';
+
+          const dealerBtnHTML = isDealer
+            ? `<div class="absolute -right-2 -top-2 w-5 h-5 md:w-6 md:h-6 rounded-full bg-gradient-to-br from-white via-amber-100 to-amber-300 text-slate-950 font-black text-[10px] md:text-xs flex items-center justify-center border-2 border-amber-600 shadow-md z-30" title="莊家">D</div>`
+            : '';
+
+          // 手牌渲染
+          let cardsHTML = '';
+          if (!p.eliminated && p.cards.length === 2) {
+            const showFace = p.isHuman || (state.showdownRevealed && !p.folded);
+            const sizeCls = p.isHuman ? 'card-human' : 'card-ai';
+            cardsHTML = p.cards.map(c => {
+              const isWinCard = state.showdownRevealed && state.winningCardIds.has(c.id) && showFace;
+              const isDim = state.showdownRevealed && state.winningCardIds.size > 0 && showFace && !isWinCard;
+              return buildCardHTML(c, sizeCls, !showFace, isWinCard, isDim, animateNewCards && state.stage === 'preflop');
+            }).join('');
+          }
+
+          // 攤牌時於未棄牌 AI 下方顯示其牌型名稱
+          let showdownHandLabel = '';
+          if (state.showdownRevealed && !p.folded && !p.eliminated && p.cards.length === 2 && state.communityCards.length >= 3) {
+            const ev = evaluateBestHand([...p.cards, ...state.communityCards]);
+            if (ev) {
+              showdownHandLabel = `<div class="mt-0.5 px-2 py-0.5 rounded bg-black/80 border border-amber-400/40 text-[10px] font-bold text-amber-300 whitespace-nowrap">${ev.name}</div>`;
+            }
+          }
+
+          if (p.isHuman) {
+            // 真人玩家座位（下方寬大醒目）
+            seatsHTML += `
+              <div class="absolute -translate-x-1/2 -translate-y-1/2 flex items-end gap-2 md:gap-3 pointer-events-auto transition-all ${opacityClass}"
+                   style="left:${coords.left}; top:${coords.top};">
+                <div class="relative flex items-center gap-2 px-3 py-1.5 md:px-4 md:py-2 rounded-2xl bg-gradient-to-b from-slate-900/95 to-black/95 border border-amber-400/45 shadow-2xl ${activeRing}">
+                  ${actionBadgeHTML}
+                  ${dealerBtnHTML}
+                  <div class="w-8 h-8 md:w-10 md:h-10 rounded-full bg-amber-500/20 border border-amber-400/50 flex items-center justify-center text-lg md:text-2xl shrink-0">
+                    ${p.avatar}
+                  </div>
+                  <div class="text-left leading-tight">
+                    <div class="text-xs md:text-sm font-extrabold text-white whitespace-nowrap">${p.name}</div>
+                    <div class="text-xs md:text-base font-black text-amber-300 tabular-nums">$${p.chips.toLocaleString()}</div>
+                  </div>
+                </div>
+                <div class="flex items-center -space-x-2 md:-space-x-1.5 pb-0.5">
+                  ${cardsHTML}
+                </div>
+              </div>
+            `;
+          } else {
+            // AI 座位（手機版精簡膠囊，電腦版標準卡片）
+            seatsHTML += `
+              <div class="absolute -translate-x-1/2 -translate-y-1/2 flex flex-col items-center pointer-events-auto transition-all ${opacityClass}"
+                   style="left:${coords.left}; top:${coords.top};">
+                <div class="flex items-center -space-x-2 mb-[-8px] md:mb-[-10px] z-10">
+                  ${cardsHTML}
+                </div>
+                <div class="relative flex items-center gap-1.5 md:gap-2 px-2 py-1 md:px-3 md:py-1.5 rounded-xl md:rounded-2xl bg-gradient-to-b from-slate-900/95 to-black/95 border border-white/20 shadow-xl min-w-[88px] md:min-w-[126px] z-20 ${activeRing}">
+                  ${actionBadgeHTML}
+                  ${dealerBtnHTML}
+                  <div class="w-6 h-6 md:w-9 md:h-9 rounded-full bg-white/10 border border-amber-300/30 flex items-center justify-center text-sm md:text-xl shrink-0">
+                    ${p.avatar}
+                  </div>
+                  <div class="min-w-0 leading-tight">
+                    <div class="flex items-center gap-1">
+                      <span class="text-[11px] md:text-xs font-bold text-slate-100 truncate">${p.name}</span>
+                      <span class="hidden md:inline text-[9px] px-1 rounded bg-white/10 text-amber-200/80">${p.title}</span>
+                    </div>
+                    <div class="text-[11px] md:text-sm font-extrabold ${p.eliminated ? 'text-rose-400' : 'text-amber-300'} tabular-nums">
+                      ${p.eliminated ? '已淘汰' : '$' + p.chips.toLocaleString()}
+                    </div>
+                  </div>
+                </div>
+                ${showdownHandLabel}
+              </div>
+            `;
+          }
+        }
+
+        el.seatsLayer.innerHTML = seatsHTML;
+      }
+
+      /* =====================================================================
+       * 15. 結算視窗控制
+       * ===================================================================== */
+      function showGameOverModal(playerWon) {
+        if (playerWon) {
+          el.gameOverIcon.textContent = '🏆';
+          el.gameOverTitle.textContent = '恭喜稱霸牌桌！';
+          el.gameOverDesc.textContent = `經過 ${state.handNumber} 局精彩對決，您成功淘汰了所有 AI 對手，抱回全部 $${state.players[0].chips.toLocaleString()} 籌碼！`;
+          el.btnRebuy.classList.add('hidden');
+        } else {
+          el.gameOverIcon.textContent = '💸';
+          el.gameOverTitle.textContent = '籌碼已歸零';
+          el.gameOverDesc.textContent = '勝敗乃兵家常事！您可以立即重新買入籌碼繼續對決，或重新設定新牌局。';
+          el.btnRebuy.classList.remove('hidden');
+        }
+        el.gameOverModal.classList.remove('hidden');
+      }
+
+      /* =====================================================================
+       * 16. 事件監聽與設定 UI 互動
+       * ===================================================================== */
+      function bindOptionGroup(containerId, initialVal, onSelect) {
+        const container = document.getElementById(containerId);
+        const buttons = container.querySelectorAll('.setup-opt');
+        function refresh(val) {
+          buttons.forEach(btn => {
+            const active = Number(btn.dataset.val) === Number(val);
+            btn.className = active
+              ? 'setup-opt py-2.5 rounded-xl border font-extrabold text-sm transition bg-amber-500/25 border-amber-400 text-amber-200 shadow-inner'
+              : 'setup-opt py-2.5 rounded-xl border font-bold text-sm transition bg-white/5 border-white/10 text-slate-300 hover:bg-white/10';
+          });
+        }
+        refresh(initialVal);
+        buttons.forEach(btn => {
+          btn.addEventListener('click', () => {
+            const v = Number(btn.dataset.val);
+            onSelect(v);
+            refresh(v);
+          });
+        });
+      }
+
+      bindOptionGroup('aiCountOptions', config.aiCount, v => { config.aiCount = v; });
+      bindOptionGroup('stackOptions', config.startChips, v => { config.startChips = v; });
+      bindOptionGroup('blindOptions', config.smallBlind, v => {
+        config.smallBlind = v;
+        config.bigBlind = v * 2;
+      });
+
+      el.btnStartGame.addEventListener('click', () => {
+        sound.init();
+        initNewGame();
+      });
+
+      el.btnCancelSetup.addEventListener('click', () => {
+        el.setupModal.classList.add('hidden');
+      });
+
+      el.btnSettings.addEventListener('click', () => {
+        if (state.started) el.btnCancelSetup.classList.remove('hidden');
+        el.setupModal.classList.remove('hidden');
+      });
+
+      el.btnHandRank.addEventListener('click', () => el.handRankModal.classList.remove('hidden'));
+      el.btnCloseHandRank.addEventListener('click', () => el.handRankModal.classList.add('hidden'));
+      el.handRankModal.addEventListener('click', e => {
+        if (e.target === el.handRankModal) el.handRankModal.classList.add('hidden');
+      });
+
+      el.btnSound.addEventListener('click', () => {
+        const on = sound.toggle();
+        el.soundIcon.textContent = on ? '🔊' : '🔇';
+        el.soundLabel.textContent = on ? '音效開' : '已靜音';
+      });
+
+      // 玩家操作按鈕
+      el.btnFold.addEventListener('click', () => {
+        if (!state.isWaitingHuman) return;
+        applyPlayerAction(state.players[0], 'fold');
+      });
+
+      el.btnCallCheck.addEventListener('click', () => {
+        if (!state.isWaitingHuman) return;
+        const human = state.players[0];
+        const toCall = Math.max(0, state.currentBet - human.roundBet);
+        applyPlayerAction(human, toCall === 0 ? 'check' : 'call');
+      });
+
+      el.btnRaise.addEventListener('click', () => {
+        if (!state.isWaitingHuman) return;
+        const target = Number(el.raiseSlider.value);
+        applyPlayerAction(state.players[0], 'raise', target);
+      });
+
+      el.raiseSlider.addEventListener('input', () => {
+        const human = state.players[0];
+        const maxTotal = human.roundBet + human.chips;
+        syncRaiseDisplay(el.raiseSlider.value, maxTotal);
+      });
+
+      // 快捷下注按鈕：1/2 底池、3/4 底池、滿池、ALL IN
+      document.querySelectorAll('.quick-bet-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          if (!state.isWaitingHuman) return;
+          const human = state.players[0];
+          const maxTotal = human.roundBet + human.chips;
+          const minTotal = Number(el.raiseSlider.min);
+          const type = btn.dataset.quick;
+          let target = minTotal;
+
+          if (type === 'half') {
+            target = Math.round((state.currentBet + state.pot * 0.5) / config.smallBlind) * config.smallBlind;
+          } else if (type === 'threeQuarter') {
+            target = Math.round((state.currentBet + state.pot * 0.75) / config.smallBlind) * config.smallBlind;
+          } else if (type === 'pot') {
+            target = Math.round((state.currentBet + state.pot) / config.smallBlind) * config.smallBlind;
+          } else if (type === 'allin') {
+            target = maxTotal;
+          }
+
+          target = Math.min(maxTotal, Math.max(minTotal, target));
+          syncRaiseDisplay(target, maxTotal);
+        });
+      });
+
+      // 下一局與結算按鈕
+      el.btnNextHand.addEventListener('click', () => startNextHand());
+
+      el.btnRebuy.addEventListener('click', () => {
+        const human = state.players[0];
+        human.chips = config.startChips;
+        human.eliminated = false;
+        el.gameOverModal.classList.add('hidden');
+        startNextHand();
+      });
+
+      el.btnRestartAll.addEventListener('click', () => {
+        el.gameOverModal.classList.add('hidden');
+        el.btnCancelSetup.classList.add('hidden');
+        el.setupModal.classList.remove('hidden');
+      });
+
+      // 視窗旋轉或縮放時重新計算響應式座位座標
+      let resizeTimer = null;
+      window.addEventListener('resize', () => {
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(() => {
+          if (state.started) renderAll(false);
+        }, 120);
+      });
+    })();
+  </script>
+</body>
+</html>
