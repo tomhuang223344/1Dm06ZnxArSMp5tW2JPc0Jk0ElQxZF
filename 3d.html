@@ -1,0 +1,1647 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>凌雲七寶塔｜3D 旋轉寶塔互動賞析</title>
+
+    <!-- 引入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- 引入典雅繁體中文字體與無襯線字體 -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Noto+Serif+TC:wght@500;700&display=swap" rel="stylesheet">
+
+    <!-- 引入 Three.js 與 OrbitControls -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+
+    <style>
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            background-color: #090e1c;
+            user-select: none;
+        }
+
+        .font-serif-tc {
+            font-family: 'Noto Serif TC', serif;
+        }
+
+        #canvas-container {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            outline: none;
+        }
+
+        /* 典雅東方毛玻璃面板 */
+        .glass-panel {
+            background: rgba(15, 22, 38, 0.68);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(245, 208, 128, 0.22);
+            box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 236, 179, 0.12);
+        }
+
+        /* 晨霧主題下的淺色質感微調 */
+        body.theme-mist .glass-panel {
+            background: rgba(24, 34, 48, 0.72);
+            border-color: rgba(255, 255, 255, 0.28);
+        }
+
+        /* 自訂滑桿樣式 */
+        input[type="range"].oriental-slider {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 100%;
+            height: 6px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.16);
+            outline: none;
+            cursor: pointer;
+        }
+
+        input[type="range"].oriental-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #fde68a, #d97706);
+            border: 2px solid #fffbeb;
+            box-shadow: 0 0 10px rgba(245, 158, 11, 0.65);
+            cursor: pointer;
+            transition: transform 0.15s ease;
+        }
+
+        input[type="range"].oriental-slider::-webkit-slider-thumb:hover {
+            transform: scale(1.15);
+        }
+
+        input[type="range"].oriental-slider::-moz-range-thumb {
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #fde68a, #d97706);
+            border: 2px solid #fffbeb;
+            box-shadow: 0 0 10px rgba(245, 158, 11, 0.65);
+            cursor: pointer;
+        }
+
+        /* 自訂捲軸（小螢幕面板內使用） */
+        .custom-scroll::-webkit-scrollbar {
+            width: 4px;
+        }
+        .custom-scroll::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        .custom-scroll::-webkit-scrollbar-thumb {
+            background: rgba(245, 208, 128, 0.3);
+            border-radius: 999px;
+        }
+
+        /* 切換開關動畫 */
+        .toggle-track {
+            transition: background-color 0.25s ease;
+        }
+        .toggle-dot {
+            transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+    </style>
+</head>
+<body class="text-amber-50 antialiased">
+
+    <!-- 3D 畫布容器 -->
+    <div id="canvas-container"></div>
+
+    <!-- WebGL 錯誤備援訊息框（絕不使用 alert） -->
+    <div id="error-box" class="hidden fixed inset-0 z-50 flex items-center justify-center p-6 bg-slate-950/90">
+        <div class="glass-panel rounded-2xl p-6 max-w-md text-center">
+            <h2 class="font-serif-tc text-xl text-amber-300 mb-2">無法啟動 3D 場景</h2>
+            <p id="error-msg" class="text-sm text-slate-300 leading-relaxed">您的瀏覽器目前不支援 WebGL，請更新瀏覽器或開啟硬體加速後重試。</p>
+        </div>
+    </div>
+
+    <!-- 左上角標題與即時狀態徽章 -->
+    <header class="fixed top-4 left-4 z-20 pointer-events-none flex flex-col gap-2 max-w-[calc(100vw-5.5rem)]">
+        <div class="glass-panel rounded-2xl px-4 py-3 pointer-events-auto inline-flex items-center gap-3">
+            <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-300/30 to-red-700/40 border border-amber-300/40 flex items-center justify-center shrink-0">
+                <svg class="w-5 h-5 text-amber-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 2v3" />
+                    <path d="M7 9l5-4 5 4" />
+                    <path d="M5 14l7-4 7 4" />
+                    <path d="M4 19l8-4 8 4" />
+                    <path d="M8 22h8" />
+                </svg>
+            </div>
+            <div class="min-w-0">
+                <h1 class="font-serif-tc text-base sm:text-lg font-bold tracking-wider text-amber-100 leading-tight truncate">凌雲七寶塔</h1>
+                <p class="text-[11px] sm:text-xs text-amber-200/70 tracking-wide truncate">七層八角飛檐・3D 互動賞析</p>
+            </div>
+        </div>
+
+        <!-- 精簡即時轉速指示膠囊（面板收合時也能一目了然） -->
+        <div class="glass-panel rounded-full px-3.5 py-1.5 pointer-events-auto inline-flex items-center gap-2 self-start text-xs">
+            <span id="status-dot" class="w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.8)]"></span>
+            <span class="text-amber-100/80">即時轉速</span>
+            <span id="hud-speed-value" class="font-mono font-semibold text-amber-300">+0.60x</span>
+            <span id="hud-mode-tag" class="text-[10px] px-1.5 py-0.5 rounded-full bg-amber-400/20 text-amber-200 border border-amber-300/30">律動中</span>
+        </div>
+    </header>
+
+    <!-- 右上角控制面板展開/收合按鈕 -->
+    <div class="fixed top-4 right-4 z-30">
+        <button id="toggle-panel-btn" type="button" aria-label="收合或展開控制面板"
+            class="glass-panel hover:bg-amber-400/20 active:scale-95 transition-all rounded-2xl px-3.5 py-2.5 flex items-center gap-2 text-xs sm:text-sm font-medium text-amber-100 cursor-pointer">
+            <svg id="panel-icon" class="w-4 h-4 text-amber-300 transition-transform duration-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="4" y1="21" x2="4" y2="14"></line>
+                <line x1="4" y1="10" x2="4" y2="3"></line>
+                <line x1="12" y1="21" x2="12" y2="12"></line>
+                <line x1="12" y1="8" x2="12" y2="3"></line>
+                <line x1="20" y1="21" x2="20" y2="16"></line>
+                <line x1="20" y1="12" x2="20" y2="3"></line>
+                <line x1="1" y1="14" x2="7" y2="14"></line>
+                <line x1="9" y1="8" x2="15" y2="8"></line>
+                <line x1="17" y1="16" x2="23" y2="16"></line>
+            </svg>
+            <span id="toggle-panel-text" class="hidden sm:inline">收合面板</span>
+        </button>
+    </div>
+
+    <!-- 右側典雅毛玻璃控制面板 -->
+    <aside id="control-panel"
+        class="fixed top-16 right-4 z-20 w-[calc(100vw-2rem)] sm:w-80 max-h-[calc(100vh-5.5rem)] glass-panel rounded-2xl p-4 sm:p-5 overflow-y-auto custom-scroll transition-all duration-300 origin-top-right">
+
+        <!-- 區塊一：旋轉控制 -->
+        <section class="mb-5">
+            <div class="flex items-center justify-between mb-3">
+                <h2 class="font-serif-tc text-sm font-bold tracking-widest text-amber-200 flex items-center gap-2">
+                    <span class="w-1 h-4 rounded-full bg-amber-400"></span>
+                    旋轉與調速
+                </h2>
+                <span id="direction-badge" class="text-[11px] px-2 py-0.5 rounded-full bg-white/10 text-amber-200/90">順時針</span>
+            </div>
+
+            <!-- 自動旋轉開關 -->
+            <div class="flex items-center justify-between py-2 px-3 rounded-xl bg-white/5 border border-white/10 mb-2.5">
+                <div>
+                    <div class="text-xs sm:text-sm font-medium text-amber-50">自動旋轉</div>
+                    <div class="text-[11px] text-slate-300/75">手動拖曳時依然流暢銜接</div>
+                </div>
+                <button id="btn-auto-rotate" type="button" role="switch" aria-checked="true"
+                    class="toggle-track relative w-11 h-6 rounded-full bg-amber-500 p-0.5 cursor-pointer shrink-0">
+                    <span class="toggle-dot block w-5 h-5 rounded-full bg-white shadow transform translate-x-5"></span>
+                </button>
+            </div>
+
+            <!-- 自動變速（律動調速）開關 -->
+            <div class="flex items-center justify-between py-2 px-3 rounded-xl bg-white/5 border border-white/10 mb-3.5">
+                <div>
+                    <div class="text-xs sm:text-sm font-medium text-amber-50">自動變速（律動調速）</div>
+                    <div class="text-[11px] text-slate-300/75">隨時間平滑週期性加減速</div>
+                </div>
+                <button id="btn-rhythmic" type="button" role="switch" aria-checked="true"
+                    class="toggle-track relative w-11 h-6 rounded-full bg-amber-500 p-0.5 cursor-pointer shrink-0">
+                    <span class="toggle-dot block w-5 h-5 rounded-full bg-white shadow transform translate-x-5"></span>
+                </button>
+            </div>
+
+            <!-- 旋轉速度滑桿 -->
+            <div class="px-1">
+                <div class="flex items-center justify-between text-xs mb-1.5">
+                    <span class="text-amber-100/85">基準轉速（負值為反向）</span>
+                    <span id="base-speed-label" class="font-mono font-semibold text-amber-300">+0.80x</span>
+                </div>
+                <input id="speed-slider" type="range" min="-3.0" max="3.0" step="0.05" value="0.8" class="oriental-slider" />
+                <div class="flex justify-between text-[10px] text-slate-400 mt-1">
+                    <span>-3.0x 逆轉</span>
+                    <button id="btn-zero-speed" type="button" class="hover:text-amber-300 transition cursor-pointer">0 歸零</button>
+                    <span>+3.0x 順轉</span>
+                </div>
+            </div>
+
+            <!-- 即時轉速動態條 -->
+            <div class="mt-3 p-2.5 rounded-xl bg-black/25 border border-amber-200/10">
+                <div class="flex items-center justify-between text-[11px] mb-1.5">
+                    <span class="text-slate-300">目前實際轉速</span>
+                    <span id="live-speed-text" class="font-mono font-semibold text-amber-300">+0.80x</span>
+                </div>
+                <div class="relative w-full h-2 rounded-full bg-white/10 overflow-hidden">
+                    <!-- 中線 -->
+                    <div class="absolute left-1/2 top-0 bottom-0 w-px bg-white/30 z-10"></div>
+                    <!-- 動態進度條 -->
+                    <div id="live-speed-bar" class="absolute top-0 bottom-0 bg-gradient-to-r from-amber-400 to-yellow-200 rounded-full transition-all duration-75" style="left: 50%; width: 15%;"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 分隔線 -->
+        <div class="h-px bg-gradient-to-r from-transparent via-amber-200/20 to-transparent my-4"></div>
+
+        <!-- 區塊二：快速觀賞視角 -->
+        <section class="mb-5">
+            <h2 class="font-serif-tc text-sm font-bold tracking-widest text-amber-200 flex items-center gap-2 mb-3">
+                <span class="w-1 h-4 rounded-full bg-amber-400"></span>
+                快速視角切換
+            </h2>
+            <div class="grid grid-cols-2 gap-2">
+                <button type="button" data-view="panorama"
+                    class="view-btn py-2 px-3 rounded-xl text-xs font-medium bg-white/8 hover:bg-amber-400/20 border border-white/10 hover:border-amber-300/40 text-amber-50 transition-all active:scale-95 cursor-pointer">
+                    平視全景
+                </button>
+                <button type="button" data-view="low"
+                    class="view-btn py-2 px-3 rounded-xl text-xs font-medium bg-white/8 hover:bg-amber-400/20 border border-white/10 hover:border-amber-300/40 text-amber-50 transition-all active:scale-95 cursor-pointer">
+                    仰視雄姿
+                </button>
+                <button type="button" data-view="top"
+                    class="view-btn py-2 px-3 rounded-xl text-xs font-medium bg-white/8 hover:bg-amber-400/20 border border-white/10 hover:border-amber-300/40 text-amber-50 transition-all active:scale-95 cursor-pointer">
+                    俯視塔頂
+                </button>
+                <button type="button" data-view="reset"
+                    class="view-btn py-2 px-3 rounded-xl text-xs font-medium bg-amber-500/20 hover:bg-amber-500/35 border border-amber-300/35 text-amber-200 transition-all active:scale-95 cursor-pointer">
+                    重置視角
+                </button>
+            </div>
+        </section>
+
+        <!-- 分隔線 -->
+        <div class="h-px bg-gradient-to-r from-transparent via-amber-200/20 to-transparent my-4"></div>
+
+        <!-- 區塊三：光影氛圍切換 -->
+        <section>
+            <h2 class="font-serif-tc text-sm font-bold tracking-widest text-amber-200 flex items-center gap-2 mb-3">
+                <span class="w-1 h-4 rounded-full bg-amber-400"></span>
+                光影場景氛圍
+            </h2>
+            <div class="grid grid-cols-3 gap-2">
+                <button type="button" data-theme="night"
+                    class="theme-btn py-2.5 px-2 rounded-xl text-xs font-medium border transition-all active:scale-95 cursor-pointer flex flex-col items-center gap-1 bg-amber-400/25 border-amber-300/60 text-amber-100">
+                    <span class="text-base leading-none">🌙</span>
+                    <span>月夜燈火</span>
+                </button>
+                <button type="button" data-theme="sunset"
+                    class="theme-btn py-2.5 px-2 rounded-xl text-xs font-medium border transition-all active:scale-95 cursor-pointer flex flex-col items-center gap-1 bg-white/5 border-white/10 text-slate-200 hover:bg-white/15">
+                    <span class="text-base leading-none">🌇</span>
+                    <span>金秋夕陽</span>
+                </button>
+                <button type="button" data-theme="mist"
+                    class="theme-btn py-2.5 px-2 rounded-xl text-xs font-medium border transition-all active:scale-95 cursor-pointer flex flex-col items-center gap-1 bg-white/5 border-white/10 text-slate-200 hover:bg-white/15">
+                    <span class="text-base leading-none">🌫️</span>
+                    <span>晨霧清光</span>
+                </button>
+            </div>
+        </section>
+    </aside>
+
+    <!-- 左下角操作提示 -->
+    <footer class="fixed bottom-4 left-4 z-10 pointer-events-none hidden sm:block">
+        <div class="glass-panel rounded-full px-4 py-2 text-[11px] text-amber-100/75 tracking-wide flex items-center gap-3">
+            <span>🖱️ 左鍵拖曳：旋轉視角</span>
+            <span class="text-amber-300/40">|</span>
+            <span>滾輪：縮放遠近</span>
+            <span class="text-amber-300/40">|</span>
+            <span>右鍵：平移畫面</span>
+        </div>
+    </footer>
+
+    <script>
+        /**
+         * 凌雲七寶塔 - 3D 旋轉互動賞析主程式
+         * 使用 Three.js + OrbitControls + 程序化紋理建構七層八角飛檐寶塔
+         */
+
+        // 全域狀態管理
+        const state = {
+            autoRotate: true,
+            rhythmicMode: true,
+            baseSpeed: 0.8,          // 滑桿設定的基準速度 (-3.0 ~ +3.0)
+            currentSpeed: 0.8,       // 實際套用的即時轉速
+            rhythmicPhase: 0,        // 律動調速正弦相位
+            theme: 'night',          // 當前光影主題: night | sunset | mist
+            panelOpen: true,
+            cameraTransition: null   // 視角平滑過渡資訊
+        };
+
+        // Three.js 核心物件參考
+        let scene, camera, renderer, controls;
+        let pagodaGroup, cloudGroup, firefliesPoints, starField;
+        let skyDome, celestialBody, waterMesh;
+        let ambientLight, hemiLight, dirLight, towerLight1, towerLight2, towerLight3;
+
+        // 需隨主題動態調整發光強度的材質集合
+        const glowMaterials = {
+            windows: [],
+            lanterns: [],
+            lanternHalos: [],
+            spireGold: null
+        };
+
+        // 相機預設視角配置
+        const CAMERA_PRESETS = {
+            reset:    { pos: new THREE.Vector3(19, 14.5, 27), target: new THREE.Vector3(0, 11.5, 0) },
+            panorama: { pos: new THREE.Vector3(0, 13.5, 36),  target: new THREE.Vector3(0, 11.5, 0) },
+            low:      { pos: new THREE.Vector3(13, 3.2, 16),  target: new THREE.Vector3(0, 14.2, 0) },
+            top:      { pos: new THREE.Vector3(11, 33, 15),   target: new THREE.Vector3(0, 12.0, 0) }
+        };
+
+        // 光影主題配色定義
+        const THEMES = {
+            night: {
+                bodyClass: 'theme-night',
+                fogColor: 0x091022,
+                fogDensity: 0.0125,
+                skyTop: '#050814',
+                skyMid: '#0f1b38',
+                skyBottom: '#1c2a48',
+                ambientColor: 0x3b4d7a,
+                ambientIntensity: 0.55,
+                hemiSky: 0x4f74b8,
+                hemiGround: 0x1a1410,
+                hemiIntensity: 0.45,
+                dirColor: 0xa5c8ff,
+                dirIntensity: 0.95,
+                dirPos: [-28, 36, -24],
+                towerLightIntensity: 2.2,
+                windowEmissive: 1.35,
+                lanternEmissive: 1.9,
+                haloOpacity: 0.72,
+                starsOpacity: 0.9,
+                fireflyOpacity: 0.9,
+                waterColor: 0x091326,
+                celestialColor: 0xfff3d1,
+                celestialPos: [-42, 42, -55],
+                celestialScale: 4.8
+            },
+            sunset: {
+                bodyClass: 'theme-sunset',
+                fogColor: 0x4a252d,
+                fogDensity: 0.011,
+                skyTop: '#1f1636',
+                skyMid: '#7c2d3e',
+                skyBottom: '#e58e49',
+                ambientColor: 0x7c4842,
+                ambientIntensity: 0.65,
+                hemiSky: 0xffa057,
+                hemiGround: 0x2e1a1b,
+                hemiIntensity: 0.7,
+                dirColor: 0xffae52,
+                dirIntensity: 1.75,
+                dirPos: [-38, 16, -22],
+                towerLightIntensity: 1.25,
+                windowEmissive: 0.85,
+                lanternEmissive: 1.15,
+                haloOpacity: 0.42,
+                starsOpacity: 0.15,
+                fireflyOpacity: 0.55,
+                waterColor: 0x331c24,
+                celestialColor: 0xffb347,
+                celestialPos: [-56, 15, -40],
+                celestialScale: 6.2
+            },
+            mist: {
+                bodyClass: 'theme-mist',
+                fogColor: 0xcbd8df,
+                fogDensity: 0.0145,
+                skyTop: '#8aa5b8',
+                skyMid: '#c4d5de',
+                skyBottom: '#e6eff2',
+                ambientColor: 0x9bb2bf,
+                ambientIntensity: 0.95,
+                hemiSky: 0xf0f7fa,
+                hemiGround: 0x627073,
+                hemiIntensity: 0.9,
+                dirColor: 0xfff8eb,
+                dirIntensity: 1.25,
+                dirPos: [30, 42, 22],
+                towerLightIntensity: 0.25,
+                windowEmissive: 0.15,
+                lanternEmissive: 0.25,
+                haloOpacity: 0.08,
+                starsOpacity: 0.0,
+                fireflyOpacity: 0.18,
+                waterColor: 0x8da4b0,
+                celestialColor: 0xfffdf5,
+                celestialPos: [44, 46, -45],
+                celestialScale: 5.5
+            }
+        };
+
+        /**
+         * ==========================================
+         * 程序化紋理產生器（零外部圖片依賴）
+         * ==========================================
+         */
+
+        /** 產生中式雕花窗格紋理（同時支援夜間透光遮罩） */
+        function createLatticeWindowTextures() {
+            const size = 256;
+            const colorCanvas = document.createElement('canvas');
+            colorCanvas.width = size;
+            colorCanvas.height = size;
+            const ctx = colorCanvas.getContext('2d');
+
+            const emissiveCanvas = document.createElement('canvas');
+            emissiveCanvas.width = size;
+            emissiveCanvas.height = size;
+            const eCtx = emissiveCanvas.getContext('2d');
+
+            // 1. 溫暖窗紙底色
+            const paperGrad = ctx.createRadialGradient(size / 2, size / 2, 10, size / 2, size / 2, size * 0.7);
+            paperGrad.addColorStop(0, '#ffe8a8');
+            paperGrad.addColorStop(1, '#d99a4e');
+            ctx.fillStyle = paperGrad;
+            ctx.fillRect(0, 0, size, size);
+
+            const glowGrad = eCtx.createRadialGradient(size / 2, size / 2, 10, size / 2, size / 2, size * 0.72);
+            glowGrad.addColorStop(0, '#ffcf66');
+            glowGrad.addColorStop(1, '#c96f18');
+            eCtx.fillStyle = glowGrad;
+            eCtx.fillRect(0, 0, size, size);
+
+            // 2. 繪製深紅木質窗框與菱格/回字雕花（發光圖上為黑色遮蔽）
+            const drawLattice = (c, strokeStyle, fillStyle) => {
+                c.strokeStyle = strokeStyle;
+                c.fillStyle = fillStyle;
+
+                // 外框
+                c.lineWidth = 18;
+                c.strokeRect(9, 9, size - 18, size - 18);
+
+                // 內細框
+                c.lineWidth = 6;
+                c.strokeRect(28, 28, size - 56, size - 56);
+
+                // 十字與井字格
+                c.lineWidth = 5;
+                c.beginPath();
+                c.moveTo(size / 2, 18); c.lineTo(size / 2, size - 18);
+                c.moveTo(18, size / 2); c.lineTo(size - 18, size / 2);
+                // 內菱形雕花
+                c.moveTo(size / 2, 28);
+                c.lineTo(size - 28, size / 2);
+                c.lineTo(size / 2, size - 28);
+                c.lineTo(28, size / 2);
+                c.closePath();
+                c.stroke();
+
+                // 中央圓形窗花
+                c.lineWidth = 6;
+                c.beginPath();
+                c.arc(size / 2, size / 2, 34, 0, Math.PI * 2);
+                c.stroke();
+
+                // 下方木裙板
+                c.fillRect(0, size - 46, size, 46);
+            };
+
+            drawLattice(ctx, '#4a1812', '#521b14');
+            drawLattice(eCtx, '#000000', '#000000');
+
+            const map = new THREE.CanvasTexture(colorCanvas);
+            const emissiveMap = new THREE.CanvasTexture(emissiveCanvas);
+            return { map, emissiveMap };
+        }
+
+        /** 產生深青琉璃瓦片紋理 */
+        function createRoofTileTexture() {
+            const canvas = document.createElement('canvas');
+            canvas.width = 256;
+            canvas.height = 256;
+            const ctx = canvas.getContext('2d');
+
+            ctx.fillStyle = '#1d2733';
+            ctx.fillRect(0, 0, 256, 256);
+
+            // 縱向瓦壟條紋
+            for (let x = 0; x < 256; x += 16) {
+                const grad = ctx.createLinearGradient(x, 0, x + 16, 0);
+                grad.addColorStop(0, '#121922');
+                grad.addColorStop(0.45, '#2b394a');
+                grad.addColorStop(0.55, '#334357');
+                grad.addColorStop(1, '#121922');
+                ctx.fillStyle = grad;
+                ctx.fillRect(x, 0, 16, 256);
+            }
+
+            // 橫向瓦片疊壓線
+            ctx.strokeStyle = 'rgba(8, 12, 18, 0.55)';
+            ctx.lineWidth = 2;
+            for (let y = 0; y < 256; y += 24) {
+                ctx.beginPath();
+                ctx.moveTo(0, y);
+                ctx.lineTo(256, y);
+                ctx.stroke();
+            }
+
+            const tex = new THREE.CanvasTexture(canvas);
+            tex.wrapS = THREE.RepeatWrapping;
+            tex.wrapT = THREE.RepeatWrapping;
+            tex.repeat.set(6, 2);
+            return tex;
+        }
+
+        /** 產生石砌基座紋理 */
+        function createStoneTexture() {
+            const canvas = document.createElement('canvas');
+            canvas.width = 256;
+            canvas.height = 256;
+            const ctx = canvas.getContext('2d');
+
+            ctx.fillStyle = '#8b8d91';
+            ctx.fillRect(0, 0, 256, 256);
+
+            // 石塊磚縫
+            ctx.strokeStyle = 'rgba(40, 44, 52, 0.35)';
+            ctx.lineWidth = 3;
+            const rows = 4;
+            const rowH = 256 / rows;
+            for (let r = 0; r < rows; r++) {
+                const y = r * rowH;
+                ctx.beginPath();
+                ctx.moveTo(0, y);
+                ctx.lineTo(256, y);
+                ctx.stroke();
+
+                const offset = (r % 2) * 32;
+                for (let x = offset; x < 256; x += 64) {
+                    ctx.beginPath();
+                    ctx.moveTo(x, y);
+                    ctx.lineTo(x, y + rowH);
+                    ctx.stroke();
+                }
+            }
+
+            // 微粒雜訊增加石材厚重感
+            for (let i = 0; i < 1200; i++) {
+                const px = Math.random() * 256;
+                const py = Math.random() * 256;
+                const shade = Math.random() > 0.5 ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.08)';
+                ctx.fillStyle = shade;
+                ctx.fillRect(px, py, 2, 2);
+            }
+
+            const tex = new THREE.CanvasTexture(canvas);
+            tex.wrapS = THREE.RepeatWrapping;
+            tex.wrapT = THREE.RepeatWrapping;
+            tex.repeat.set(4, 1);
+            return tex;
+        }
+
+        /** 產生柔和光暈精靈紋理（用於燈籠光暈、漂浮光點與流雲） */
+        function createSoftGlowTexture(innerColor, outerColor) {
+            const canvas = document.createElement('canvas');
+            canvas.width = 128;
+            canvas.height = 128;
+            const ctx = canvas.getContext('2d');
+            const grad = ctx.createRadialGradient(64, 64, 2, 64, 64, 62);
+            grad.addColorStop(0, innerColor);
+            grad.addColorStop(0.35, outerColor);
+            grad.addColorStop(1, 'rgba(0,0,0,0)');
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, 0, 128, 128);
+            return new THREE.CanvasTexture(canvas);
+        }
+
+        /** 產生天空漸層穹頂紋理 */
+        function createSkyTexture(topColor, midColor, bottomColor) {
+            const canvas = document.createElement('canvas');
+            canvas.width = 32;
+            canvas.height = 256;
+            const ctx = canvas.getContext('2d');
+            const grad = ctx.createLinearGradient(0, 0, 0, 256);
+            grad.addColorStop(0.0, topColor);
+            grad.addColorStop(0.48, midColor);
+            grad.addColorStop(0.75, bottomColor);
+            grad.addColorStop(1.0, bottomColor);
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, 0, 32, 256);
+            return new THREE.CanvasTexture(canvas);
+        }
+
+        /**
+         * ==========================================
+         * 3D 傳統七層八角寶塔建模
+         * ==========================================
+         */
+
+        /**
+         * 建立帶有優雅曲面與八角翹角（飛檐）的屋頂幾何體
+         */
+        function createPagodaRoofGeometry(rTop, rBottom, height, eaveLift) {
+            const sides = 8;
+            const radialSubdivs = 4; // 每邊細分，讓檐角自然上翹形成弧度
+            const totalSegs = sides * radialSubdivs;
+            const heightSegs = 6;
+
+            const geo = new THREE.CylinderGeometry(rTop, rBottom, height, totalSegs, heightSegs, true);
+            const pos = geo.attributes.position;
+
+            for (let i = 0; i < pos.count; i++) {
+                const x = pos.getX(i);
+                const y = pos.getY(i);
+                const z = pos.getZ(i);
+
+                // 計算高度比例 t: 0（塔頂接點） -> 1（屋檐底緣）
+                const t = (height / 2 - y) / height;
+                const angle = Math.atan2(z, x);
+
+                // 計算與最近八角稜線（垂脊）的角度距離
+                const sectorAngle = (Math.PI * 2) / sides;
+                const localAngle = ((angle % sectorAngle) + sectorAngle) % sectorAngle;
+                // 0 表示正好在八角尖端，1 表示在平面中點
+                const distFromCorner = Math.min(localAngle, sectorAngle - localAngle) / (sectorAngle / 2);
+                const cornerFactor = Math.pow(1 - distFromCorner, 2.2);
+
+                // 八角形徑向修正，讓截面保持俐落的八角輪廓而非正圓
+                const halfSector = sectorAngle / 2;
+                const offsetFromMid = Math.abs(localAngle - halfSector);
+                const octagonStretch = 1 / Math.cos(offsetFromMid);
+
+                // 傳統屋頂凹弧線（舉折曲線）
+                const curveFactor = Math.pow(t, 1.38);
+                const baseRadius = THREE.MathUtils.lerp(rTop, rBottom, curveFactor);
+                const finalRadius = baseRadius * THREE.MathUtils.lerp(1.0, octagonStretch, 0.85) * (1 + cornerFactor * t * 0.14);
+
+                const newX = Math.cos(angle) * finalRadius;
+                const newZ = Math.sin(angle) * finalRadius;
+
+                // 檐角優雅上翹（飛檐翹角）
+                const lift = Math.pow(t, 2.6) * eaveLift * (0.18 + 0.82 * cornerFactor);
+                const newY = y + lift;
+
+                pos.setXYZ(i, newX, newY, newZ);
+            }
+
+            geo.computeVertexNormals();
+            return geo;
+        }
+
+        /** 建立單盞微光紅金燈籠 */
+        function createLantern(haloTexture) {
+            const lanternGroup = new THREE.Group();
+
+            // 細繩
+            const cord = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.012, 0.012, 0.22, 6),
+                new THREE.MeshBasicMaterial({ color: 0x3a2515 })
+            );
+            cord.position.y = -0.11;
+            lanternGroup.add(cord);
+
+            // 燈籠主體（溫暖發光）
+            const bodyMat = new THREE.MeshStandardMaterial({
+                color: 0xd9381e,
+                emissive: 0xff7b1c,
+                emissiveIntensity: 1.9,
+                roughness: 0.4
+            });
+            glowMaterials.lanterns.push(bodyMat);
+
+            const body = new THREE.Mesh(new THREE.SphereGeometry(0.14, 10, 8), bodyMat);
+            body.scale.set(0.95, 1.25, 0.95);
+            body.position.y = -0.34;
+            lanternGroup.add(body);
+
+            // 上下金蓋
+            const capMat = new THREE.MeshStandardMaterial({ color: 0xd4af37, metalness: 0.7, roughness: 0.3 });
+            const topCap = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 0.04, 8), capMat);
+            topCap.position.y = -0.19;
+            const botCap = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.05, 0.04, 8), capMat);
+            botCap.position.y = -0.49;
+            lanternGroup.add(topCap, botCap);
+
+            // 柔和光暈精靈
+            const haloMat = new THREE.SpriteMaterial({
+                map: haloTexture,
+                color: 0xffaa44,
+                transparent: true,
+                opacity: 0.7,
+                blending: THREE.AdditiveBlending,
+                depthWrite: false
+            });
+            glowMaterials.lanternHalos.push(haloMat);
+
+            const halo = new THREE.Sprite(haloMat);
+            halo.scale.set(1.15, 1.15, 1);
+            halo.position.y = -0.34;
+            lanternGroup.add(halo);
+
+            return lanternGroup;
+        }
+
+        /** 建立庭園裝飾松樹 */
+        function createStylizedPine(scale = 1) {
+            const tree = new THREE.Group();
+            const trunkMat = new THREE.MeshStandardMaterial({ color: 0x4a3222, roughness: 0.9 });
+            const leafMat = new THREE.MeshStandardMaterial({ color: 0x1d3b2f, roughness: 0.85 });
+
+            const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.22, 1.8, 7), trunkMat);
+            trunk.position.y = 0.9;
+            trunk.castShadow = true;
+            tree.add(trunk);
+
+            const tiers = [
+                { y: 1.6, r: 1.25, h: 0.65 },
+                { y: 2.25, r: 0.95, h: 0.6 },
+                { y: 2.8, r: 0.62, h: 0.55 }
+            ];
+            tiers.forEach(t => {
+                const foliage = new THREE.Mesh(new THREE.ConeGeometry(t.r, t.h, 7), leafMat);
+                foliage.position.y = t.y;
+                foliage.castShadow = true;
+                tree.add(foliage);
+            });
+
+            tree.scale.setScalar(scale);
+            return tree;
+        }
+
+        /** 建構完整七層八角寶塔與基座庭院 */
+        function buildPagoda() {
+            pagodaGroup = new THREE.Group();
+
+            // 共用紋理與材質
+            const windowTex = createLatticeWindowTextures();
+            const roofTex = createRoofTileTexture();
+            const stoneTex = createStoneTexture();
+            const haloTex = createSoftGlowTexture('rgba(255,210,120,0.95)', 'rgba(255,130,30,0.35)');
+
+            const stoneMat = new THREE.MeshStandardMaterial({
+                map: stoneTex,
+                color: 0xcfd4d9,
+                roughness: 0.85,
+                metalness: 0.05
+            });
+            const darkStoneMat = new THREE.MeshStandardMaterial({
+                color: 0x5c636b,
+                roughness: 0.9
+            });
+            const vermilionMat = new THREE.MeshStandardMaterial({
+                color: 0xa6261e,
+                roughness: 0.45,
+                metalness: 0.08
+            });
+            const wallPlasterMat = new THREE.MeshStandardMaterial({
+                color: 0xeae2d3,
+                roughness: 0.85
+            });
+            const darkWoodMat = new THREE.MeshStandardMaterial({
+                color: 0x3b2016,
+                roughness: 0.75
+            });
+            const roofMat = new THREE.MeshStandardMaterial({
+                map: roofTex,
+                color: 0x2a394a,
+                roughness: 0.52,
+                metalness: 0.25,
+                side: THREE.DoubleSide
+            });
+            const roofUnderMat = new THREE.MeshStandardMaterial({
+                color: 0x452618,
+                roughness: 0.8
+            });
+            const goldMat = new THREE.MeshStandardMaterial({
+                color: 0xf4c44e,
+                emissive: 0x593a05,
+                emissiveIntensity: 0.35,
+                metalness: 0.88,
+                roughness: 0.22
+            });
+            glowMaterials.spireGold = goldMat;
+
+            const windowMat = new THREE.MeshStandardMaterial({
+                map: windowTex.map,
+                emissiveMap: windowTex.emissiveMap,
+                emissive: 0xffa638,
+                emissiveIntensity: 1.35,
+                roughness: 0.5
+            });
+            glowMaterials.windows.push(windowMat);
+
+            // ==========================================
+            // 1. 寧靜庭院圓形島基與石砌須彌座
+            // ==========================================
+            const islandBase = new THREE.Mesh(
+                new THREE.CylinderGeometry(11.6, 12.6, 0.9, 32),
+                darkStoneMat
+            );
+            islandBase.position.y = -0.35;
+            islandBase.receiveShadow = true;
+            pagodaGroup.add(islandBase);
+
+            const courtyardFloor = new THREE.Mesh(
+                new THREE.CylinderGeometry(11.2, 11.4, 0.22, 32),
+                stoneMat
+            );
+            courtyardFloor.position.y = 0.16;
+            courtyardFloor.receiveShadow = true;
+            pagodaGroup.add(courtyardFloor);
+
+            // 兩層八角石砌基座（須彌座）
+            const ped1 = new THREE.Mesh(new THREE.CylinderGeometry(7.3, 7.8, 1.0, 8), stoneMat);
+            ped1.position.y = 0.75;
+            ped1.rotation.y = Math.PI / 8;
+            ped1.castShadow = true;
+            ped1.receiveShadow = true;
+            pagodaGroup.add(ped1);
+
+            const ped2 = new THREE.Mesh(new THREE.CylinderGeometry(5.9, 6.2, 1.0, 8), stoneMat);
+            ped2.position.y = 1.75;
+            ped2.rotation.y = Math.PI / 8;
+            ped2.castShadow = true;
+            ped2.receiveShadow = true;
+            pagodaGroup.add(ped2);
+
+            // 基座漢白玉欄杆望柱
+            for (let k = 0; k < 8; k++) {
+                const a = (k * Math.PI) / 4 + Math.PI / 8;
+                const post = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.75, 0.24), stoneMat);
+                post.position.set(Math.cos(a) * 5.65, 2.55, Math.sin(a) * 5.65);
+                pagodaGroup.add(post);
+
+                const cap = new THREE.Mesh(new THREE.SphereGeometry(0.16, 8, 8), stoneMat);
+                cap.position.set(Math.cos(a) * 5.65, 2.98, Math.sin(a) * 5.65);
+                pagodaGroup.add(cap);
+            }
+
+            // 四方位石砌台階
+            for (let d = 0; d < 4; d++) {
+                const stairGroup = new THREE.Group();
+                const steps = 7;
+                for (let s = 0; s < steps; s++) {
+                    const step = new THREE.Mesh(
+                        new THREE.BoxGeometry(2.3, 0.28, 0.42),
+                        stoneMat
+                    );
+                    step.position.set(0, 0.25 + s * 0.28, 8.2 - s * 0.36);
+                    step.castShadow = true;
+                    step.receiveShadow = true;
+                    stairGroup.add(step);
+                }
+                // 台階兩側斜扶手
+                [-1.22, 1.22].forEach(offsetX => {
+                    const rail = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.45, 3.0), stoneMat);
+                    rail.position.set(offsetX, 1.25, 7.15);
+                    rail.rotation.x = 0.62;
+                    stairGroup.add(rail);
+                });
+                stairGroup.rotation.y = (d * Math.PI) / 2;
+                pagodaGroup.add(stairGroup);
+            }
+
+            // 庭院四角蒼松點綴
+            const pineAngles = [Math.PI * 0.22, Math.PI * 0.78, Math.PI * 1.22, Math.PI * 1.78];
+            pineAngles.forEach((ang, idx) => {
+                const dist = 9.4 + (idx % 2) * 0.5;
+                const pine = createStylizedPine(0.85 + (idx % 2) * 0.25);
+                pine.position.set(Math.cos(ang) * dist, 0.25, Math.sin(ang) * dist);
+                pagodaGroup.add(pine);
+            });
+
+            // ==========================================
+            // 2. 七層漸收八角塔身、朱紅柱廊、雕花窗格與飛檐
+            // ==========================================
+            const stories = 7;
+            let currentY = 2.25;
+
+            for (let i = 0; i < stories; i++) {
+                const scale = Math.pow(0.885, i);
+                const storyH = 3.05 * Math.pow(0.92, i);
+                const wallRadius = 3.65 * scale;
+                const pillarRadius = 4.45 * scale;
+                const roofOuterR = 6.05 * scale;
+                const roofInnerR = wallRadius * 0.92;
+                const roofH = 1.45 * Math.pow(0.93, i);
+
+                const storyGroup = new THREE.Group();
+                storyGroup.position.y = currentY;
+
+                // 非首層加上出挑平座（陽台底板）
+                if (i > 0) {
+                    const balcony = new THREE.Mesh(
+                        new THREE.CylinderGeometry(pillarRadius * 1.08, pillarRadius * 0.96, 0.26, 8),
+                        darkWoodMat
+                    );
+                    balcony.rotation.y = Math.PI / 8;
+                    balcony.position.y = 0.08;
+                    storyGroup.add(balcony);
+                }
+
+                // 內部八角白牆核心
+                const coreWall = new THREE.Mesh(
+                    new THREE.CylinderGeometry(wallRadius, wallRadius, storyH, 8),
+                    wallPlasterMat
+                );
+                coreWall.rotation.y = Math.PI / 8;
+                coreWall.position.y = storyH / 2;
+                coreWall.castShadow = true;
+                coreWall.receiveShadow = true;
+                storyGroup.add(coreWall);
+
+                // 八面雕花窗格（夜晚發光）與朱紅門窗框
+                const faceDist = wallRadius * Math.cos(Math.PI / 8) + 0.04;
+                const winW = wallRadius * 0.56;
+                const winH = storyH * 0.62;
+
+                for (let f = 0; f < 8; f++) {
+                    const angle = (f * Math.PI) / 4;
+                    const winPlane = new THREE.Mesh(
+                        new THREE.PlaneGeometry(winW, winH),
+                        windowMat
+                    );
+                    winPlane.position.set(
+                        Math.sin(angle) * faceDist,
+                        storyH * 0.48,
+                        Math.cos(angle) * faceDist
+                    );
+                    winPlane.rotation.y = angle;
+                    storyGroup.add(winPlane);
+                }
+
+                // 八角朱紅柱廊、柱礎與上層木質欄杆
+                for (let p = 0; p < 8; p++) {
+                    const cornerAngle = (p * Math.PI) / 4 + Math.PI / 8;
+                    const px = Math.cos(cornerAngle) * pillarRadius;
+                    const pz = Math.sin(cornerAngle) * pillarRadius;
+
+                    // 朱紅圓柱
+                    const pillar = new THREE.Mesh(
+                        new THREE.CylinderGeometry(0.14 * scale, 0.16 * scale, storyH, 10),
+                        vermilionMat
+                    );
+                    pillar.position.set(px, storyH / 2, pz);
+                    pillar.castShadow = true;
+                    storyGroup.add(pillar);
+
+                    // 石柱礎
+                    const pBase = new THREE.Mesh(
+                        new THREE.CylinderGeometry(0.21 * scale, 0.24 * scale, 0.18 * scale, 8),
+                        stoneMat
+                    );
+                    pBase.position.set(px, 0.1, pz);
+                    storyGroup.add(pBase);
+
+                    // 檐下斗拱裝飾塊
+                    const bracket = new THREE.Mesh(
+                        new THREE.BoxGeometry(0.36 * scale, 0.24 * scale, 0.36 * scale),
+                        goldMat
+                    );
+                    bracket.position.set(px, storyH - 0.1, pz);
+                    bracket.rotation.y = -cornerAngle;
+                    storyGroup.add(bracket);
+
+                    // 柱間朱紅欄杆（首層除外）
+                    if (i > 0) {
+                        const nextAngle = ((p + 1) * Math.PI) / 4 + Math.PI / 8;
+                        const nx = Math.cos(nextAngle) * pillarRadius;
+                        const nz = Math.sin(nextAngle) * pillarRadius;
+                        const midX = (px + nx) / 2;
+                        const midZ = (pz + nz) / 2;
+                        const segLen = Math.hypot(nx - px, nz - pz);
+
+                        const rail = new THREE.Mesh(
+                            new THREE.BoxGeometry(segLen, 0.45 * scale, 0.08 * scale),
+                            vermilionMat
+                        );
+                        rail.position.set(midX, 0.34 * scale, midZ);
+                        rail.rotation.y = -Math.atan2(nz - pz, nx - px);
+                        storyGroup.add(rail);
+                    }
+                }
+
+                // 檐下深木色額枋（橫樑圈）
+                const beamRing = new THREE.Mesh(
+                    new THREE.CylinderGeometry(pillarRadius * 1.03, pillarRadius * 1.03, 0.24 * scale, 8),
+                    darkWoodMat
+                );
+                beamRing.rotation.y = Math.PI / 8;
+                beamRing.position.y = storyH - 0.05;
+                storyGroup.add(beamRing);
+
+                // 優雅飛檐曲面屋頂
+                const roofGeo = createPagodaRoofGeometry(roofInnerR, roofOuterR, roofH, 0.42 * scale);
+                const roofMesh = new THREE.Mesh(roofGeo, roofMat);
+                // 角度對齊八角柱
+                roofMesh.rotation.y = Math.PI / 8;
+                roofMesh.position.y = storyH + roofH * 0.42;
+                roofMesh.castShadow = true;
+                roofMesh.receiveShadow = true;
+                storyGroup.add(roofMesh);
+
+                // 屋檐底板（防止仰視穿透）
+                const roofUnder = new THREE.Mesh(
+                    new THREE.CylinderGeometry(roofInnerR, roofOuterR * 0.94, 0.12, 8),
+                    roofUnderMat
+                );
+                roofUnder.rotation.y = Math.PI / 8;
+                roofUnder.position.y = storyH + 0.02;
+                storyGroup.add(roofUnder);
+
+                // 八角檐端垂脊金飾與懸掛微光燈籠
+                for (let c = 0; c < 8; c++) {
+                    const eaveAngle = (c * Math.PI) / 4;
+                    const tipR = roofOuterR * 1.07;
+                    const tx = Math.cos(eaveAngle) * tipR;
+                    const tz = Math.sin(eaveAngle) * tipR;
+                    const ty = storyH + 0.22 * scale;
+
+                    // 翹角小金飾
+                    const ornament = new THREE.Mesh(
+                        new THREE.SphereGeometry(0.11 * scale, 8, 8),
+                        goldMat
+                    );
+                    ornament.position.set(tx, ty + 0.12 * scale, tz);
+                    storyGroup.add(ornament);
+
+                    // 懸掛燈籠
+                    const lantern = createLantern(haloTex);
+                    lantern.position.set(tx * 0.98, ty, tz * 0.98);
+                    lantern.scale.setScalar(Math.max(0.68, scale));
+                    storyGroup.add(lantern);
+                }
+
+                pagodaGroup.add(storyGroup);
+
+                // 推進至下一層起始高度
+                currentY += storyH + roofH * 0.62;
+            }
+
+            // ==========================================
+            // 3. 華麗金色塔剎（寶頂）
+            // ==========================================
+            const spireGroup = new THREE.Group();
+            spireGroup.position.y = currentY + 0.25;
+
+            // 八角蓮花剎座
+            const lotusBase = new THREE.Mesh(new THREE.CylinderGeometry(1.05, 1.35, 0.55, 8), goldMat);
+            lotusBase.position.y = 0.25;
+            spireGroup.add(lotusBase);
+
+            // 覆鉢
+            const bowl = new THREE.Mesh(new THREE.SphereGeometry(0.82, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.65), goldMat);
+            bowl.position.y = 0.52;
+            spireGroup.add(bowl);
+
+            // 中央剎柱
+            const spirePole = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.18, 4.2, 12), goldMat);
+            spirePole.position.y = 2.6;
+            spireGroup.add(spirePole);
+
+            // 七重相輪金環
+            for (let r = 0; r < 7; r++) {
+                const ringR = 0.52 - r * 0.055;
+                const ring = new THREE.Mesh(new THREE.TorusGeometry(ringR, 0.055, 8, 20), goldMat);
+                ring.rotation.x = Math.PI / 2;
+                ring.position.y = 1.45 + r * 0.34;
+                spireGroup.add(ring);
+            }
+
+            // 寶蓋
+            const canopy = new THREE.Mesh(new THREE.ConeGeometry(0.45, 0.28, 12), goldMat);
+            canopy.position.y = 3.92;
+            spireGroup.add(canopy);
+
+            // 頂部寶珠（葫蘆造型）
+            const pearl1 = new THREE.Mesh(new THREE.SphereGeometry(0.26, 16, 16), goldMat);
+            pearl1.position.y = 4.32;
+            const pearl2 = new THREE.Mesh(new THREE.SphereGeometry(0.16, 16, 16), goldMat);
+            pearl2.position.y = 4.68;
+            const tipNeedle = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.45, 10), goldMat);
+            tipNeedle.position.y = 5.0;
+            spireGroup.add(pearl1, pearl2, tipNeedle);
+
+            pagodaGroup.add(spireGroup);
+            scene.add(pagodaGroup);
+        }
+
+        /**
+         * ==========================================
+         * 環境氛圍：水墨鏡池、流雲、星空與漂浮光點
+         * ==========================================
+         */
+        function buildEnvironment() {
+            // 1. 漸層天空穹頂
+            const skyGeo = new THREE.SphereGeometry(130, 32, 24);
+            const skyMat = new THREE.MeshBasicMaterial({
+                map: createSkyTexture(THEMES.night.skyTop, THEMES.night.skyMid, THEMES.night.skyBottom),
+                side: THREE.BackSide,
+                fog: false
+            });
+            skyDome = new THREE.Mesh(skyGeo, skyMat);
+            scene.add(skyDome);
+
+            // 2. 靜謐鏡池水面
+            const waterGeo = new THREE.CircleGeometry(125, 64);
+            const waterMat = new THREE.MeshStandardMaterial({
+                color: THEMES.night.waterColor,
+                roughness: 0.16,
+                metalness: 0.72
+            });
+            waterMesh = new THREE.Mesh(waterGeo, waterMat);
+            waterMesh.rotation.x = -Math.PI / 2;
+            waterMesh.position.y = -0.05;
+            waterMesh.receiveShadow = true;
+            scene.add(waterMesh);
+
+            // 3. 明月 / 夕陽 / 晨曦天體
+            const celGeo = new THREE.SphereGeometry(1, 24, 24);
+            const celMat = new THREE.MeshBasicMaterial({ color: THEMES.night.celestialColor, fog: false });
+            celestialBody = new THREE.Mesh(celGeo, celMat);
+            scene.add(celestialBody);
+
+            // 4. 遠景星空粒子
+            const starCount = 550;
+            const starPos = new Float32Array(starCount * 3);
+            for (let i = 0; i < starCount; i++) {
+                const theta = Math.random() * Math.PI * 2;
+                const phi = Math.random() * Math.PI * 0.46; // 上半球
+                const r = 95 + Math.random() * 20;
+                starPos[i * 3]     = r * Math.sin(phi) * Math.cos(theta);
+                starPos[i * 3 + 1] = r * Math.cos(phi) + 8;
+                starPos[i * 3 + 2] = r * Math.sin(phi) * Math.sin(theta);
+            }
+            const starGeo = new THREE.BufferGeometry();
+            starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
+            const starMat = new THREE.PointsMaterial({
+                color: 0xe6f0ff,
+                size: 0.65,
+                transparent: true,
+                opacity: 0.9,
+                fog: false
+            });
+            starField = new THREE.Points(starGeo, starMat);
+            scene.add(starField);
+
+            // 5. 漂浮螢火光點
+            const fireflyCount = 120;
+            const ffPos = new Float32Array(fireflyCount * 3);
+            const ffSpeeds = new Float32Array(fireflyCount);
+            for (let i = 0; i < fireflyCount; i++) {
+                const angle = Math.random() * Math.PI * 2;
+                const radius = 5.5 + Math.random() * 14;
+                ffPos[i * 3]     = Math.cos(angle) * radius;
+                ffPos[i * 3 + 1] = 1.0 + Math.random() * 26;
+                ffPos[i * 3 + 2] = Math.sin(angle) * radius;
+                ffSpeeds[i] = 0.25 + Math.random() * 0.55;
+            }
+            const ffGeo = new THREE.BufferGeometry();
+            ffGeo.setAttribute('position', new THREE.BufferAttribute(ffPos, 3));
+            ffGeo.userData.speeds = ffSpeeds;
+
+            const ffMat = new THREE.PointsMaterial({
+                map: createSoftGlowTexture('rgba(255,240,175,1)', 'rgba(255,175,60,0.4)'),
+                size: 0.85,
+                transparent: true,
+                opacity: 0.9,
+                blending: THREE.AdditiveBlending,
+                depthWrite: false
+            });
+            firefliesPoints = new THREE.Points(ffGeo, ffMat);
+            scene.add(firefliesPoints);
+
+            // 6. 水墨流雲薄霧層
+            cloudGroup = new THREE.Group();
+            const cloudTex = createSoftGlowTexture('rgba(230,240,250,0.22)', 'rgba(200,220,235,0.06)');
+            const cloudMat = new THREE.SpriteMaterial({
+                map: cloudTex,
+                transparent: true,
+                opacity: 0.45,
+                depthWrite: false
+            });
+
+            for (let i = 0; i < 16; i++) {
+                const sprite = new THREE.Sprite(cloudMat);
+                const angle = (i / 16) * Math.PI * 2 + Math.random() * 0.4;
+                const dist = 12 + Math.random() * 12;
+                sprite.position.set(
+                    Math.cos(angle) * dist,
+                    3.0 + Math.random() * 11,
+                    Math.sin(angle) * dist
+                );
+                const w = 11 + Math.random() * 10;
+                sprite.scale.set(w, w * 0.34, 1);
+                cloudGroup.add(sprite);
+            }
+            scene.add(cloudGroup);
+        }
+
+        /**
+         * ==========================================
+         * 燈光系統與主題切換
+         * ==========================================
+         */
+        function setupLights() {
+            ambientLight = new THREE.AmbientLight(0x3b4d7a, 0.55);
+            scene.add(ambientLight);
+
+            hemiLight = new THREE.HemisphereLight(0x4f74b8, 0x1a1410, 0.45);
+            scene.add(hemiLight);
+
+            dirLight = new THREE.DirectionalLight(0xa5c8ff, 0.95);
+            dirLight.position.set(-28, 36, -24);
+            dirLight.castShadow = true;
+            dirLight.shadow.mapSize.width = 1024;
+            dirLight.shadow.mapSize.height = 1024;
+            dirLight.shadow.camera.near = 5;
+            dirLight.shadow.camera.far = 95;
+            const d = 18;
+            dirLight.shadow.camera.left = -d;
+            dirLight.shadow.camera.right = d;
+            dirLight.shadow.camera.top = d + 12;
+            dirLight.shadow.camera.bottom = -d;
+            dirLight.shadow.bias = -0.001;
+            scene.add(dirLight);
+
+            // 寶塔周邊三盞柔和暖光，勾勒飛檐與柱廊的立體陰影
+            towerLight1 = new THREE.PointLight(0xff9b36, 2.2, 24, 1.5);
+            towerLight1.position.set(0, 6.5, 0);
+            scene.add(towerLight1);
+
+            towerLight2 = new THREE.PointLight(0xffa84c, 1.9, 22, 1.5);
+            towerLight2.position.set(0, 15.5, 0);
+            scene.add(towerLight2);
+
+            towerLight3 = new THREE.PointLight(0xffcf6e, 1.5, 18, 1.6);
+            towerLight3.position.set(0, 24.5, 0);
+            scene.add(towerLight3);
+        }
+
+        /** 套用指定光影場景主題 */
+        function applyTheme(themeKey) {
+            const cfg = THEMES[themeKey];
+            if (!cfg) return;
+            state.theme = themeKey;
+
+            // 更新 body class 調整面板對比度
+            document.body.classList.remove('theme-night', 'theme-sunset', 'theme-mist');
+            document.body.classList.add(cfg.bodyClass);
+
+            // 更新霧氣與背景天空
+            scene.fog = new THREE.FogExp2(cfg.fogColor, cfg.fogDensity);
+            if (skyDome.material.map) skyDome.material.map.dispose();
+            skyDome.material.map = createSkyTexture(cfg.skyTop, cfg.skyMid, cfg.skyBottom);
+            skyDome.material.needsUpdate = true;
+
+            // 更新環境與主方向光
+            ambientLight.color.setHex(cfg.ambientColor);
+            ambientLight.intensity = cfg.ambientIntensity;
+            hemiLight.color.setHex(cfg.hemiSky);
+            hemiLight.groundColor.setHex(cfg.hemiGround);
+            hemiLight.intensity = cfg.hemiIntensity;
+            dirLight.color.setHex(cfg.dirColor);
+            dirLight.intensity = cfg.dirIntensity;
+            dirLight.position.set(...cfg.dirPos);
+
+            // 更新塔內暖光
+            towerLight1.intensity = cfg.towerLightIntensity;
+            towerLight2.intensity = cfg.towerLightIntensity * 0.85;
+            towerLight3.intensity = cfg.towerLightIntensity * 0.7;
+
+            // 更新窗格與燈籠發光強度
+            glowMaterials.windows.forEach(m => m.emissiveIntensity = cfg.windowEmissive);
+            glowMaterials.lanterns.forEach(m => m.emissiveIntensity = cfg.lanternEmissive);
+            glowMaterials.lanternHalos.forEach(m => m.opacity = cfg.haloOpacity);
+
+            // 更新水面、星空、螢火與天體
+            waterMesh.material.color.setHex(cfg.waterColor);
+            starField.material.opacity = cfg.starsOpacity;
+            firefliesPoints.material.opacity = cfg.fireflyOpacity;
+            celestialBody.material.color.setHex(cfg.celestialColor);
+            celestialBody.position.set(...cfg.celestialPos);
+            celestialBody.scale.setScalar(cfg.celestialScale);
+
+            // 更新按鈕高亮狀態
+            document.querySelectorAll('.theme-btn').forEach(btn => {
+                const isActive = btn.dataset.theme === themeKey;
+                btn.className = isActive
+                    ? 'theme-btn py-2.5 px-2 rounded-xl text-xs font-medium border transition-all active:scale-95 cursor-pointer flex flex-col items-center gap-1 bg-amber-400/25 border-amber-300/60 text-amber-100 shadow-[0_0_12px_rgba(251,191,36,0.2)]'
+                    : 'theme-btn py-2.5 px-2 rounded-xl text-xs font-medium border transition-all active:scale-95 cursor-pointer flex flex-col items-center gap-1 bg-white/5 border-white/10 text-slate-200 hover:bg-white/15';
+            });
+        }
+
+        /**
+         * ==========================================
+         * 相機平滑視角切換
+         * ==========================================
+         */
+        function transitionToPreset(presetKey) {
+            const preset = CAMERA_PRESETS[presetKey];
+            if (!preset) return;
+            state.cameraTransition = {
+                startPos: camera.position.clone(),
+                endPos: preset.pos.clone(),
+                startTarget: controls.target.clone(),
+                endTarget: preset.target.clone(),
+                progress: 0,
+                duration: 0.95
+            };
+        }
+
+        /**
+         * ==========================================
+         * UI 控制項事件綁定與即時數值同步
+         * ==========================================
+         */
+        function bindUI() {
+            const panel = document.getElementById('control-panel');
+            const togglePanelBtn = document.getElementById('toggle-panel-btn');
+            const togglePanelText = document.getElementById('toggle-panel-text');
+            const btnAutoRotate = document.getElementById('btn-auto-rotate');
+            const btnRhythmic = document.getElementById('btn-rhythmic');
+            const speedSlider = document.getElementById('speed-slider');
+            const baseSpeedLabel = document.getElementById('base-speed-label');
+            const btnZeroSpeed = document.getElementById('btn-zero-speed');
+
+            // 在窄螢幕（手機）預設收合面板，讓寶塔完整呈現
+            if (window.innerWidth < 640) {
+                state.panelOpen = false;
+                panel.classList.add('opacity-0', 'scale-95', 'pointer-events-none');
+                togglePanelText.textContent = '展開控制';
+            }
+
+            // 收合 / 展開控制面板
+            togglePanelBtn.addEventListener('click', () => {
+                state.panelOpen = !state.panelOpen;
+                if (state.panelOpen) {
+                    panel.classList.remove('opacity-0', 'scale-95', 'pointer-events-none');
+                    togglePanelText.textContent = '收合面板';
+                } else {
+                    panel.classList.add('opacity-0', 'scale-95', 'pointer-events-none');
+                    togglePanelText.textContent = '展開控制';
+                }
+            });
+
+            // 更新開關視覺狀態
+            const setSwitchUI = (btn, active) => {
+                btn.setAttribute('aria-checked', String(active));
+                const dot = btn.querySelector('.toggle-dot');
+                if (active) {
+                    btn.classList.remove('bg-slate-600');
+                    btn.classList.add('bg-amber-500');
+                    dot.classList.add('translate-x-5');
+                } else {
+                    btn.classList.remove('bg-amber-500');
+                    btn.classList.add('bg-slate-600');
+                    dot.classList.remove('translate-x-5');
+                }
+            };
+
+            // 自動旋轉開關
+            btnAutoRotate.addEventListener('click', () => {
+                state.autoRotate = !state.autoRotate;
+                setSwitchUI(btnAutoRotate, state.autoRotate);
+            });
+
+            // 自動變速（律動調速）開關
+            btnRhythmic.addEventListener('click', () => {
+                state.rhythmicMode = !state.rhythmicMode;
+                setSwitchUI(btnRhythmic, state.rhythmicMode);
+            });
+
+            // 基準速度滑桿
+            const updateSliderLabel = (val) => {
+                const sign = val > 0 ? '+' : '';
+                baseSpeedLabel.textContent = `${sign}${val.toFixed(2)}x`;
+            };
+
+            speedSlider.addEventListener('input', (e) => {
+                state.baseSpeed = parseFloat(e.target.value);
+                updateSliderLabel(state.baseSpeed);
+            });
+
+            // 速度歸零按鈕
+            btnZeroSpeed.addEventListener('click', () => {
+                state.baseSpeed = 0;
+                speedSlider.value = '0';
+                updateSliderLabel(0);
+            });
+
+            // 快速視角按鈕
+            document.querySelectorAll('.view-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    transitionToPreset(btn.dataset.view);
+                });
+            });
+
+            // 光影氛圍切換按鈕
+            document.querySelectorAll('.theme-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    applyTheme(btn.dataset.theme);
+                });
+            });
+        }
+
+        /** 更新畫面上的即時轉速 HUD 與進度條 */
+        function updateSpeedReadout(speed) {
+            const hudSpeed = document.getElementById('hud-speed-value');
+            const hudModeTag = document.getElementById('hud-mode-tag');
+            const statusDot = document.getElementById('status-dot');
+            const liveSpeedText = document.getElementById('live-speed-text');
+            const liveSpeedBar = document.getElementById('live-speed-bar');
+            const directionBadge = document.getElementById('direction-badge');
+
+            const sign = speed > 0.005 ? '+' : '';
+            const formatted = `${sign}${speed.toFixed(2)}x`;
+            hudSpeed.textContent = formatted;
+            liveSpeedText.textContent = formatted;
+
+            if (!state.autoRotate || Math.abs(speed) < 0.01) {
+                directionBadge.textContent = '靜止';
+                statusDot.className = 'w-2 h-2 rounded-full bg-slate-400';
+                hudModeTag.textContent = state.autoRotate ? '待速' : '已暫停';
+            } else {
+                directionBadge.textContent = speed > 0 ? '順時針' : '逆時針';
+                statusDot.className = 'w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.85)]';
+                hudModeTag.textContent = state.rhythmicMode ? '律動中' : '定速中';
+            }
+
+            // 進度條範圍對應 -4.5x ~ +4.5x
+            const maxDisplay = 4.5;
+            const clamped = Math.max(-maxDisplay, Math.min(maxDisplay, speed));
+            const pct = (Math.abs(clamped) / maxDisplay) * 50;
+            if (clamped >= 0) {
+                liveSpeedBar.style.left = '50%';
+                liveSpeedBar.style.width = `${pct}%`;
+            } else {
+                liveSpeedBar.style.left = `${50 - pct}%`;
+                liveSpeedBar.style.width = `${pct}%`;
+            }
+        }
+
+        /**
+         * ==========================================
+         * 初始化與主動畫迴圈
+         * ==========================================
+         */
+        let clock;
+
+        function init() {
+            try {
+                const container = document.getElementById('canvas-container');
+
+                // 建立場景
+                scene = new THREE.Scene();
+
+                // 建立透視相機
+                camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.2, 260);
+                camera.position.copy(CAMERA_PRESETS.reset.pos);
+
+                // 建立渲染器
+                renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+                renderer.setSize(window.innerWidth, window.innerHeight);
+                renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+                renderer.shadowMap.enabled = true;
+                renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+                renderer.toneMapping = THREE.ACESFilmicToneMapping;
+                renderer.toneMappingExposure = 1.08;
+                container.appendChild(renderer.domElement);
+
+                // 建立軌道控制器（支援滑鼠左鍵旋轉、滾輪縮放、右鍵平移與觸控手勢）
+                controls = new THREE.OrbitControls(camera, renderer.domElement);
+                controls.target.copy(CAMERA_PRESETS.reset.target);
+                controls.enableDamping = true;
+                controls.dampingFactor = 0.06;
+                controls.rotateSpeed = 0.78;
+                controls.zoomSpeed = 0.9;
+                controls.panSpeed = 0.7;
+                controls.minDistance = 8.5;
+                controls.maxDistance = 68;
+                controls.maxPolarAngle = Math.PI / 2 - 0.03; // 防止視角穿入水面下方
+                controls.update();
+
+                // 使用者開始手動操作時，立即中止預設視角過渡動畫，確保手感無縫
+                controls.addEventListener('start', () => {
+                    state.cameraTransition = null;
+                });
+
+                // 建構場景、燈光與寶塔
+                setupLights();
+                buildEnvironment();
+                buildPagoda();
+                applyTheme('night');
+                bindUI();
+
+                // 監聽視窗尺寸變化
+                window.addEventListener('resize', onWindowResize);
+
+                clock = new THREE.Clock();
+                animate();
+            } catch (err) {
+                console.error('3D 初始化失敗:', err);
+                const errBox = document.getElementById('error-box');
+                const errMsg = document.getElementById('error-msg');
+                errMsg.textContent = '3D 渲染引擎初始化發生錯誤：' + (err.message || '不支援 WebGL');
+                errBox.classList.remove('hidden');
+            }
+        }
+
+        function onWindowResize() {
+            if (!camera || !renderer) return;
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        }
+
+        function animate() {
+            requestAnimationFrame(animate);
+
+            const delta = Math.min(clock.getDelta(), 0.05);
+            const elapsed = clock.getElapsedTime();
+
+            // 1. 計算自動旋轉與自動變速（律動調速）
+            let targetSpeed = 0;
+            if (state.autoRotate) {
+                if (state.rhythmicMode) {
+                    state.rhythmicPhase += delta * 0.75;
+                    // 平滑週期性加減速：在基準速度的 20% ~ 150% 之間優雅律動
+                    const wave = 0.5 + 0.5 * Math.sin(state.rhythmicPhase);
+                    const multiplier = 0.2 + 1.3 * wave;
+                    targetSpeed = state.baseSpeed * multiplier;
+                } else {
+                    targetSpeed = state.baseSpeed;
+                }
+            }
+
+            // 平滑插值至目標轉速，避免啟停生硬
+            state.currentSpeed = THREE.MathUtils.lerp(state.currentSpeed, targetSpeed, 1 - Math.exp(-delta * 6));
+
+            if (pagodaGroup) {
+                // 0.35 rad/s 為 1.0x 基準角速度，視覺上穩重大氣
+                pagodaGroup.rotation.y += state.currentSpeed * 0.35 * delta;
+            }
+
+            // 更新即時轉速 UI
+            updateSpeedReadout(state.currentSpeed);
+
+            // 2. 流雲緩慢環繞
+            if (cloudGroup) {
+                cloudGroup.rotation.y += delta * 0.035;
+            }
+
+            // 3. 螢火光點輕柔上升與搖曳
+            if (firefliesPoints) {
+                const posAttr = firefliesPoints.geometry.attributes.position;
+                const speeds = firefliesPoints.geometry.userData.speeds;
+                for (let i = 0; i < posAttr.count; i++) {
+                    let y = posAttr.getY(i) + speeds[i] * delta;
+                    if (y > 28) y = 1.0;
+                    const x = posAttr.getX(i) + Math.sin(elapsed * 0.8 + i) * 0.004;
+                    const z = posAttr.getZ(i) + Math.cos(elapsed * 0.7 + i) * 0.004;
+                    posAttr.setXYZ(i, x, y, z);
+                }
+                posAttr.needsUpdate = true;
+            }
+
+            // 4. 燈火微弱呼吸感
+            if (state.theme === 'night' && towerLight1) {
+                const flicker = 1 + Math.sin(elapsed * 3.1) * 0.04;
+                towerLight1.intensity = THEMES.night.towerLightIntensity * flicker;
+            }
+
+            // 5. 相機快速視角平滑過渡
+            if (state.cameraTransition) {
+                const tr = state.cameraTransition;
+                tr.progress += delta / tr.duration;
+                const t = Math.min(tr.progress, 1);
+                // Cubic Ease-In-Out 緩動曲線
+                const ease = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+
+                camera.position.lerpVectors(tr.startPos, tr.endPos, ease);
+                controls.target.lerpVectors(tr.startTarget, tr.endTarget, ease);
+
+                if (t >= 1) {
+                    state.cameraTransition = null;
+                }
+            }
+
+            // 更新阻尼軌道控制器並渲染
+            controls.update();
+            renderer.render(scene, camera);
+        }
+
+        // 確保頁面載入完成後啟動 3D 場景與動畫迴圈
+        window.onload = function () {
+            init();
+        };
+    </script>
+</body>
+</html>
