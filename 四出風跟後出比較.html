@@ -1,0 +1,807 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>筆電風噪渲染對比｜四出風 vs 全後出風（人位噪音）</title>
+<style>
+:root{
+  --bg:#070b14;--card:#0d1424;--card2:#101a2e;--line:#1d2a45;--line2:#2b3d63;
+  --txt:#e8eefb;--dim:#93a4c4;--dim2:#68799a;
+  --A:#ff9a3c;--B:#31d2e4;--good:#3ddc84;--warn:#ffcc55;--bad:#ff6b6b;
+}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(1300px 800px at 18% -12%,#14223c 0%,#070b14 62%) fixed;
+  color:var(--txt);font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.7}
+.wrap{max-width:1400px;margin:0 auto;padding:26px 18px 70px}
+.kicker{display:inline-block;font-size:12px;letter-spacing:2px;color:var(--dim);border:1px solid var(--line2);
+  padding:3px 10px;border-radius:999px;background:#0c1526}
+h1{font-size:clamp(22px,3vw,34px);margin:12px 0 6px;letter-spacing:.5px}
+h1 .ca{color:var(--A)}h1 .cb{color:var(--B)}
+.lede{color:var(--dim);max-width:900px;margin:0 0 20px;font-size:14.5px}
+.card{background:linear-gradient(180deg,var(--card2),var(--card));border:1px solid var(--line);
+  border-radius:14px;padding:16px 18px;box-shadow:0 12px 30px rgba(0,0,0,.35)}
+h3{margin:0 0 8px;font-size:15px;letter-spacing:.5px}
+.cap{color:var(--dim2);font-size:12px;margin:8px 0 0}
+/* controls */
+.ctrl{display:grid;grid-template-columns:1.25fr 1fr auto;gap:18px 26px;align-items:center;margin-bottom:18px}
+.ctrl label{display:block;font-size:12.5px;color:var(--dim);margin-bottom:6px}
+.ctrl output{color:var(--txt);font-weight:700;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;accent-color:#7aa2ff;height:22px}
+.presets{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.presets button,.tbtn{background:#111c31;border:1px solid var(--line2);color:var(--dim);border-radius:8px;
+  padding:4px 10px;font-size:12px;cursor:pointer;font-family:inherit}
+.presets button:hover,.tbtn:hover{color:#fff;border-color:#4a6aa8}
+.presets button.on{background:#1d3055;color:#fff;border-color:#5b7fc7}
+.toggles{display:flex;gap:8px 16px;flex-wrap:wrap;align-items:center}
+.toggles label{display:flex;align-items:center;gap:6px;margin:0;font-size:13px;color:var(--txt);cursor:pointer}
+.toggles input{accent-color:#7aa2ff;width:15px;height:15px}
+/* stage */
+.stage{display:grid;grid-template-columns:minmax(320px,1fr) 196px minmax(320px,1fr);gap:14px;align-items:start;margin-bottom:18px}
+.panel{padding:12px 12px 14px}
+.phead{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:4px}
+.pname{font-size:16px;font-weight:700}
+.pname.a{color:var(--A)}.pname.b{color:var(--B)}
+.psub{font-size:11.5px;color:var(--dim2);margin-top:1px}
+.pbadge{text-align:right;line-height:1.15}
+.pbadge .n{font-size:26px;font-weight:800;font-variant-numeric:tabular-nums}
+.pbadge .u{font-size:10.5px;color:var(--dim2)}
+.chip{display:inline-block;font-size:10.5px;padding:1px 7px;border-radius:999px;border:1px solid;margin-top:3px}
+svg.scene{width:100%;height:auto;max-height:76vh;display:block;border-radius:10px;background:#080d18;border:1px solid #16223a}
+.vlist{margin-top:10px;display:grid;gap:5px}
+.vrow{display:grid;grid-template-columns:76px 1fr 128px;gap:8px;align-items:center;font-size:11.5px;color:var(--dim)}
+.vb{height:7px;background:#131f36;border-radius:4px;overflow:hidden}
+.vb i{display:block;height:100%;border-radius:4px}
+.vv{font-variant-numeric:tabular-nums;color:var(--txt);font-size:11px;text-align:right}
+.pfoot{margin-top:10px;font-size:11.5px;color:var(--dim2);border-top:1px dashed var(--line2);padding-top:8px}
+/* delta column */
+.delta{text-align:center;position:sticky;top:14px}
+.dlabel{font-size:11.5px;color:var(--dim2);letter-spacing:1px}
+.dbig{font-size:32px;font-weight:800;line-height:1.15;font-variant-numeric:tabular-nums}
+.dbig.a{color:var(--A)}.dbig.b{color:var(--B)}
+.dunit{font-size:10.5px;color:var(--dim2);margin-bottom:6px}
+.dvs{font-size:11px;color:var(--dim2);margin:6px 0}
+.ddelta{margin:10px 0 4px;font-size:15px;font-weight:700;color:#fff;background:#1a2942;border:1px solid var(--line2);
+  border-radius:10px;padding:6px}
+.ddelta span{font-size:22px;font-variant-numeric:tabular-nums}
+.dsub{font-size:11.5px;color:var(--dim)}
+.dbar{margin:10px 0;display:grid;gap:5px}
+.dbar div{height:9px;border-radius:5px;background:#131f36;overflow:hidden}
+.dbar i{display:block;height:100%}
+.dnote{font-size:11.5px;color:var(--dim2);text-align:left;border-top:1px dashed var(--line2);padding-top:8px;margin-top:8px}
+/* charts */
+.charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(330px,1fr));gap:14px;margin-bottom:18px}
+.charts svg{width:100%;height:auto;display:block}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:11.5px;color:var(--dim);margin-top:6px}
+.legend i{display:inline-block;width:16px;height:3px;border-radius:2px;vertical-align:middle;margin-right:5px}
+/* table */
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{color:var(--dim);font-weight:600;font-size:12px;background:#0c1526}
+td.num{font-variant-numeric:tabular-nums;font-weight:700}
+td.a{color:var(--A)}td.b{color:var(--B)}
+tr td:first-child{color:var(--dim);width:22%}
+/* conclusion */
+.concl{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px;margin:18px 0}
+.concl .card h4{margin:0 0 6px;font-size:14px}
+.concl p{margin:0;font-size:12.8px;color:var(--dim)}
+.tagline{font-size:11px;color:var(--dim2);letter-spacing:1px}
+.note{font-size:12.5px;color:var(--dim2)}
+.note b{color:var(--dim)}
+footer{margin-top:22px;font-size:11.5px;color:#4d5f7e;text-align:center}
+.sec-title{margin:26px 0 10px;font-size:13px;letter-spacing:2px;color:var(--dim2)}
+@media (max-width:1040px){
+  .stage{grid-template-columns:1fr}
+  .ctrl{grid-template-columns:1fr}
+  .delta{position:static;display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;align-items:center;text-align:center}
+  .dvs,.dbar,.dnote{display:none}
+  .ddelta{margin:0}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <span class="kicker">SVG 互動渲染 · 工程示意模型</span>
+  <h1>筆電散熱風噪對比：<span class="ca">四出風</span> vs <span class="cb">全後出風</span></h1>
+  <p class="lede">以俯視示意圖渲染兩種出風配置的 <b>氣流場</b>、<b>噪音波前與指向性</b>、<b>機身聲學遮蔽</b> 與 <b>耳位聲壓熱圖</b>，
+  並量化「人位（耳位）」的噪音差異。拖動轉速與坐姿距離即可即時比較。<br>
+  <span class="tagline">四出風定義：左右側各 1 + 機尾 2（共 4 個出風口）｜全後出風：4 個出風口全部集中在機尾一體式格柵，兩案總風量與總出風面積相同。</span></p>
+</header>
+
+<!-- ===== 控制列 ===== -->
+<section class="card ctrl">
+  <div>
+    <label>風扇轉速 <output id="rpmOut">4000</output> RPM（两台相同）</label>
+    <input type="range" id="rpm" min="2000" max="6500" step="100" value="4000">
+    <div class="presets" id="presets">
+      <button data-rpm="2200">待機</button>
+      <button data-rpm="3200">文書</button>
+      <button data-rpm="4000">日常</button>
+      <button data-rpm="5000" class="on">遊戲</button>
+      <button data-rpm="6400">全速</button>
+    </div>
+  </div>
+  <div>
+    <label>人位距離：筆電前緣 → 耳朵 <output id="dOut">35</output> cm</label>
+    <input type="range" id="dist" min="25" max="55" step="1" value="35">
+    <div class="presets">
+      <button class="tbtn" data-d="28">貼近</button>
+      <button class="tbtn" data-d="35">一般</button>
+      <button class="tbtn" data-d="48">後靠</button>
+    </div>
+  </div>
+  <div class="toggles">
+    <label><input type="checkbox" id="tgFlow" checked> 氣流粒子</label>
+    <label><input type="checkbox" id="tgWave" checked> 噪音波前</label>
+    <label><input type="checkbox" id="tgHeat"> 聲壓熱圖</label>
+    <label><input type="checkbox" id="tgDim" checked> 距離標註</label>
+    <label><input type="checkbox" id="tgPlay" checked> 動畫</label>
+  </div>
+</section>
+
+<!-- ===== 主渲染區 ===== -->
+<section class="stage">
+  <article class="card panel">
+    <div class="phead">
+      <div>
+        <div class="pname a">四出風筆電</div>
+        <div class="psub">Quad-exhaust｜側 ×2 + 後 ×2</div>
+        <div class="chip" id="chipA">—</div>
+      </div>
+      <div class="pbadge">
+        <div class="n a" id="splA">—</div>
+        <div class="u">dBA @ 耳位</div>
+      </div>
+    </div>
+    <svg id="svgA" class="scene" viewBox="0 0 500 720" preserveAspectRatio="xMidYMid meet"></svg>
+    <div class="vlist" id="vlA"></div>
+    <div class="pfoot">① 機尾出風 ×2（背向耳位、受螢幕遮蔽）　② 側邊出風 ×2（離耳最近、狹縫噴流高頻成分多）　③ 手部／滑鼠區：側向熱風直接掃過</div>
+  </article>
+
+  <aside class="card delta">
+    <div class="dlabel">耳位聲壓級</div>
+    <div class="dbig a" id="splA2">—</div><div class="dunit">dBA 四出風</div>
+    <div class="dvs">— VS —</div>
+    <div class="dbig b" id="splB2">—</div><div class="dunit">dBA 全後出風</div>
+    <div class="ddelta">Δ <span id="dval">—</span> dB</div>
+    <div class="dsub" id="dloud">—</div>
+    <div class="dbar">
+      <div><i id="barA" style="background:var(--A)"></i></div>
+      <div><i id="barB" style="background:var(--B)"></i></div>
+    </div>
+    <div class="dnote" id="dnote">—</div>
+  </aside>
+
+  <article class="card panel">
+    <div class="phead">
+      <div>
+        <div class="pname b">全後出風筆電</div>
+        <div class="psub">Rear-only｜機尾一體式格柵 ×4</div>
+        <div class="chip" id="chipB">—</div>
+      </div>
+      <div class="pbadge">
+        <div class="n b" id="splB">—</div>
+        <div class="u">dBA @ 耳位</div>
+      </div>
+    </div>
+    <svg id="svgB" class="scene" viewBox="0 0 500 720" preserveAspectRatio="xMidYMid meet"></svg>
+    <div class="vlist" id="vlB"></div>
+    <div class="pfoot">① 機尾出風 ×4（噪音主瓣朝機尾、遠離耳位）　② 側邊無出風（無側向噴流哨聲）　③ 手部／滑鼠區：幾乎不受熱風影響，但機尾熱風會加熱螢幕背板</div>
+  </article>
+</section>
+
+<div class="legend card" style="padding:10px 16px">
+  <span><i style="background:linear-gradient(90deg,#ffc489,#7fb6ff)"></i>氣流粒子（暖→冷：出風口→捲吸混合）</span>
+  <span><i style="background:#ff9a3c"></i>高頻噴流噪音主瓣（具指向性）</span>
+  <span><i style="background:#8ea0bf;opacity:.5"></i>低頻渦流噪音（近全向、會繞射至耳位）</span>
+  <span><i style="background:#141f36;border:1px solid #2b3d63"></i>機身／螢幕聲學遮蔽陰影區</span>
+  <span><i style="background:linear-gradient(90deg,#1b3fa0,#22c55e,#eab308,#ef4444)"></i>聲壓熱圖（低→高）</span>
+</div>
+
+<!-- ===== 圖表 ===== -->
+<div class="sec-title">量化比較 ／ QUANTITATIVE</div>
+<section class="charts">
+  <div class="card">
+    <h3>耳位聲壓級 vs 風扇轉速</h3>
+    <svg id="chRpm" viewBox="0 0 660 300"></svg>
+    <div class="legend"><span><i style="background:var(--A)"></i>四出風</span><span><i style="background:var(--B)"></i>全後出風</span><span><i style="background:#3b5party"></i>淺色區＝兩案差距</span></div>
+    <p class="cap">差距隨轉速上升而擴大（風噪 ≈ 50·log₁₀(N) 定律），全速時可達 5 dB 以上。</p>
+  </div>
+  <div class="card">
+    <h3>耳位 1/3 倍頻帶頻譜</h3>
+    <svg id="chSpec" viewBox="0 0 660 300"></svg>
+    <div class="legend"><span><i style="background:var(--A)"></i>四出風</span><span><i style="background:var(--B)"></i>全後出風</span><span>虛線＝總位準</span></div>
+    <p class="cap">側邊狹縫噴流会在 3–6 kHz 產生額外「風切／哨聲」成分；人耳對此最敏感，主觀吵鬧感比 dB 數字更強。</p>
+  </div>
+  <div class="card">
+    <h3>噪音指向性（半徑 0.5 m 等距離）</h3>
+    <svg id="chPolar" viewBox="0 0 460 380"></svg>
+    <div class="legend"><span><i style="background:var(--A)"></i>四出風</span><span><i style="background:var(--B)"></i>全後出風</span></div>
+    <p class="cap">全後出風把能量甩到機尾（上方），使用者所在的「前方」正好落在聲學陰影區；四出風在左右兩側形成強主瓣。</p>
+  </div>
+</section>
+
+<!-- ===== 數據表 ===== -->
+<div class="sec-title">指標總表 ／ METRICS</div>
+<section class="card" style="overflow-x:auto">
+<table>
+  <thead><tr><th>指標（目前工況）</th><th style="color:var(--A)">四出風</th><th style="color:var(--B)">全後出風</th><th>差異／說明</th></tr></thead>
+  <tbody>
+    <tr><td>耳位總聲壓級</td><td class="num a" id="tSplA">—</td><td class="num b" id="tSplB">—</td><td id="tDelta">—</td></tr>
+    <tr><td>感知響度（相對）</td><td class="num a" id="tLoudA">—</td><td class="num b" id="tLoudB">—</td><td id="tLoudD">—</td></tr>
+    <tr><td>最近出風口 → 耳距離</td><td class="num a" id="tNearA">—</td><td class="num b" id="tNearB">—</td><td>距離每減半 ≈ +6 dB</td></tr>
+    <tr><td>頻譜峰值頻率</td><td class="num a" id="tPkA">—</td><td class="num b" id="tPkB">—</td><td>BPF＝轉速/60×葉片數</td></tr>
+    <tr><td>&gt;2 kHz 高頻能量占比</td><td class="num a" id="tHfA">—</td><td class="num b" id="tHfB">—</td><td>高頻越多越「刺耳」</td></tr>
+    <tr><td>噪音主輻射方向</td><td class="a">左右兩側 + 機尾</td><td class="b">機尾（背向使用者）</td><td>指向性決定人位接收量</td></tr>
+    <tr><td>機身／螢幕遮蔽效益</td><td class="num a" id="tShA">—</td><td class="num b" id="tShB">—</td><td>僅對後出風有效</td></tr>
+    <tr><td>手部熱感受（示意溫升）</td><td class="num a" id="tHandA">—</td><td class="num b" id="tHandB">—</td><td>側出風會直吹滑鼠手</td></tr>
+    <tr><td>主觀評級</td><td class="a" id="tDescA">—</td><td class="b" id="tDescB">—</td><td id="tDescD">—</td></tr>
+  </tbody>
+</table>
+</section>
+
+<!-- ===== 結論 ===== -->
+<div class="sec-title">為什麼差這麼多 ／ PHYSICS</div>
+<section class="concl">
+  <div class="card"><h4>① 距離差（−3.5 dB）</h4><p>側出風口離耳僅約 0.47 m，機尾出風口約 0.60 m。自由場下 20·log₁₀(d) 直接決定衰減量，距離是第一個差距來源。</p></div>
+  <div class="card"><h4>② 機身＋螢幕遮蔽（−4 dB）</h4><p>後出風的噪音要先繞過 15 mm 厚的機身與整片螢幕才能抵達耳朵，形成「聲學陰影區」（圖中前方暗區）；側出風幾乎無遮蔽，路徑直通。</p></div>
+  <div class="card"><h4>③ 指向性（主瓣方向）</h4><p>狹縫噴流的高頻噪音具強指向性：後出風主瓣朝機尾＝背向使用者；側出風主瓣朝兩側，加上低頻渦流噪音近全向，繞射後仍大量抵達耳位。</p></div>
+  <div class="card"><h4>④ 頻譜品質（比 dB 更吵）</h4><p>側邊狹縫出口面積小、噴流速度高，在 3–6 kHz 產生純音性「哨聲」。A 計權與人體聽感對此加權最高，主觀吵度差距通常大於量測差距。</p></div>
+  <div class="card"><h4>⑤ 熱舒適副作用</h4><p>側出風把 45–55 °C 熱風直接掃過手腕／滑鼠手（示意 +6~7 °C）；全後出風手部涼爽，但會加熱螢幕背板，若機尾貼牆或外接螢幕易造成熱回吸。</p></div>
+  <div class="card"><h4>⑥ 若要保留四出風的散熱能力</h4><p>可把側出風口<b>向後斜 20–30°</b>、提高格柵開孔率降低出口速度、增加葉片數並採不等距葉片打散 BPF 純音、風道加吸音棉，實務上可把 Δ 壓到 2 dB 以內。</p></div>
+</section>
+
+<section class="card note">
+  <b>模型假設與限制：</b>本頁為<b>工程示意模型</b>（非實測量測）。聲壓級由「聲功率 − 20·log₁₀(距離) − 16 + 指向性 DI(φ) − 遮蔽損失」逐出風口計算後能量疊加；
+  DI(φ)=8·[½(1+cosφ)]²−3 dB，遮蔽損失依機身遮蔽立體角近似（後出風 4 dB、側出風 1.5 dB）。兩案假設總風量、總出風面積、風扇聲功率相同，
+  側出風因狹縫噴流速度較高額外 +1 dB。數值可用於<b>相對趨勢比較</b>，絕對值會隨機型、風扇型式、桌面反射與環境噪音而偏移 ±2–3 dB。
+</section>
+
+<footer>SVG + Vanilla JS · 無外部相依 · 俯視示意圖（人位距離經等比例呈現，單位：公尺）</footer>
+</div>
+
+<script>
+(function(){
+"use strict";
+const NS="http://www.w3.org/2000/svg";
+/* ---------- 幾何：模型單位 = 公尺，px = 500 px/m，原點 = 機身前緣中心 ---------- */
+const S=500, OX=250, OY=305;
+const px=x=>OX+x*S, py=y=>OY-y*S;
+const clamp=(v,a,b)=>v<a?a:(v>b?b:v);
+function el(t,a,p){const e=document.createElementNS(NS,t);if(a)for(const k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e;}
+function mrect(p,x0,y0,x1,y1,a){return el('rect',Object.assign({x:px(x0),y:py(y1),width:(x1-x0)*S,height:(y1-y0)*S},a||{}),p);}
+function clear(n){while(n.firstChild)n.removeChild(n.firstChild);}
+
+/* ---------- 兩種出風配置 ---------- */
+const CFGS={
+ A:{key:'A',name:'四出風',color:'#ff9a3c',rgb:'255,154,60',blades:43,vents:[
+   {id:'SL',label:'左側出風',type:'side',x:-0.18,y:0.11,axis:'y',len:0.085,aim:[-1,0],share:.25,slotGain:1.0,shieldMax:1.5},
+   {id:'SR',label:'右側出風',type:'side',x: 0.18,y:0.11,axis:'y',len:0.085,aim:[ 1,0],share:.25,slotGain:1.0,shieldMax:1.5},
+   {id:'RL',label:'後左出風',type:'rear',x:-0.095,y:0.25,axis:'x',len:0.085,aim:[0,1],share:.25,slotGain:0,shieldMax:4.0},
+   {id:'RR',label:'後右出風',type:'rear',x: 0.095,y:0.25,axis:'x',len:0.085,aim:[0,1],share:.25,slotGain:0,shieldMax:4.0}]},
+ B:{key:'B',name:'全後出風',color:'#31d2e4',rgb:'49,210,228',blades:47,vents:[
+   {id:'R1',label:'後出風 ①',type:'rear',x:-0.140,y:0.25,axis:'x',len:0.085,aim:[0,1],share:.25,slotGain:0,shieldMax:4.0},
+   {id:'R2',label:'後出風 ②',type:'rear',x:-0.050,y:0.25,axis:'x',len:0.085,aim:[0,1],share:.25,slotGain:0,shieldMax:4.0},
+   {id:'R3',label:'後出風 ③',type:'rear',x: 0.050,y:0.25,axis:'x',len:0.085,aim:[0,1],share:.25,slotGain:0,shieldMax:4.0},
+   {id:'R4',label:'後出風 ④',type:'rear',x: 0.140,y:0.25,axis:'x',len:0.085,aim:[0,1],share:.25,slotGain:0,shieldMax:4.0}]}
+};
+
+/* ---------- 聲學模型 ---------- */
+const CAL=4.0, KD=16, LW0=48;
+const LwTot=r=>LW0+50*Math.log10(r/4000);
+function ventLp(v,fx,fy,rpm){
+  const dx=fx-v.x, dy=fy-v.y, d=Math.max(Math.hypot(dx,dy),0.04);
+  const c=clamp((dx*v.aim[0]+dy*v.aim[1])/d,-1,1);
+  const DI=8*Math.pow(0.5*(1+c),2)-3;               // 出口指向性
+  const cf=-dy/d;                                     // 朝「前方（使用者）」的程度
+  const sh=cf>0? v.shieldMax*Math.pow(cf,1.2):0;      // 機身/螢幕遮蔽
+  const Lw=LwTot(rpm)+10*Math.log10(v.share)+v.slotGain;
+  return {lp:Lw-20*Math.log10(d)-KD+DI-sh+CAL,d:d,DI:DI,sh:sh};
+}
+const dBsum=a=>10*Math.log10(a.reduce((s,x)=>s+Math.pow(10,x/10),0)+1e-12);
+function earSpl(cfg,rpm,D){
+  const L=dBsum(cfg.vents.map(v=>ventLp(v, 0.09,-D,rpm).lp));
+  const R=dBsum(cfg.vents.map(v=>ventLp(v,-0.09,-D,rpm).lp));
+  return 10*Math.log10((Math.pow(10,L/10)+Math.pow(10,R/10))/2);
+}
+const fieldSPL=(cfg,x,y,rpm)=>dBsum(cfg.vents.map(v=>ventLp(v,x,y,rpm).lp));
+
+/* 頻譜 */
+const BANDS=[100,125,160,200,250,315,400,500,630,800,1000,1250,1600,2000,2500,3150,4000,5000,6300,8000,10000];
+function specShape(cfg,rpm,f){
+  const side=cfg.vents.filter(v=>v.type==='side').reduce((a,v)=>a+v.share,0), rear=1-side, r=rpm/4000;
+  const fB=rpm/60*cfg.blades;
+  const G=(fc,w,a)=>a*Math.exp(-Math.pow(Math.log(Math.max(f,1)/fc)/w,2));
+  return G(900*Math.pow(r,.6),1.05,1.0)          // 寬頻渦流
+       + G(fB,.085,.5+.3*r) + G(fB*2,.10,.18)    // 葉片通過頻 BPF + 諧波
+       + G(420,.95,.5*rear)                      // 後格柵低頻
+       + G(5200*Math.pow(r,.5),.5,.95*side*r*r)  // 側狹縫高頻哨聲
+       + G(2300,.75,.22*side)+1e-7;
+}
+function spectrum(cfg,rpm,target){
+  const sh=BANDS.map(fc=>{let s=0;for(let i=0;i<9;i++)s+=specShape(cfg,rpm,fc*Math.pow(2,((i/8)-.5)/3));return s/9;});
+  const tot=sh.reduce((a,b)=>a+b,0), K=target-10*Math.log10(tot);
+  const L=sh.map(s=>10*Math.log10(s)+K);
+  let hf=0; sh.forEach((s,i)=>{if(BANDS[i]>=2000)hf+=s;});
+  const pi=L.indexOf(Math.max.apply(null,L));
+  return {L:L,hf:hf/tot,peak:BANDS[pi],fBPF:rpm/60*cfg.blades};
+}
+function handTemp(cfg,rpm){
+  let t=0.8;
+  cfg.vents.forEach(v=>{if(v.type!=='side')return;
+    const d=Math.hypot(0.30*Math.sign(v.x)-v.x,0.05-v.y);
+    t+=1.8*v.share*4*Math.pow(0.25/d,2)*(rpm/4000);});
+  return Math.min(t,9);
+}
+function descriptor(db){
+  if(db<25)return['極安靜','var(--good)','低於圖書館背景，幾乎無感'];
+  if(db<30)return['安靜','var(--good)','低背景風聲，長時間可接受'];
+  if(db<35)return['可察覺','#9be36a','安靜環境下明顯，尚可忽略'];
+  if(db<40)return['中等','var(--warn)','持續風切聲，會想調低轉速'];
+  if(db<45)return['明顯','#ff9f43','吵，長時間易疲勞、需耳機'];
+  return['吵噪','var(--bad)','全速工況，強烈存在感'];
+}
+
+/* ---------- 狀態 ---------- */
+const st={rpm:5000,D:0.35,flow:true,waves:true,heat:false,dims:true,play:true};
+let simT=0,last=performance.now();
+
+/* ---------- 建場景 ---------- */
+function sectorPath(cx,cy,r,a1,a2){
+  const x1=cx+r*Math.cos(a1),y1=cy+r*Math.sin(a1),x2=cx+r*Math.cos(a2),y2=cy+r*Math.sin(a2);
+  return `M${x1.toFixed(1)},${y1.toFixed(1)}A${r.toFixed(1)},${r.toFixed(1)} 0 ${(a2-a1)>Math.PI?1:0} 1 ${x2.toFixed(1)},${y2.toFixed(1)}`;
+}
+function flowPoint(v,u,ang,t,seed){
+  const L=0.26;
+  let bx,by;
+  if(v.axis==='x'){bx=v.x+u*v.len;by=0.264;}else{bx=(v.x<0?-0.194:0.194);by=v.y+u*v.len;}
+  const ca=Math.cos(ang),sa=Math.sin(ang);
+  const ax=v.aim[0]*ca-v.aim[1]*sa, ay=v.aim[0]*sa+v.aim[1]*ca;
+  const dist=t*L*(0.8+0.4*Math.abs(Math.cos(ang)));
+  const nx=-ay,ny=ax, wig=Math.sin(t*6.5+seed)*0.016*t;
+  return [bx+ax*dist+nx*wig, by+ay*dist+ny*wig];
+}
+function buildScene(cfg){
+  const K=cfg.key,C=cfg.color,RGB=cfg.rgb;
+  const svg=document.getElementById('svg'+K);
+  const sc={cfg:cfg,svg:svg,particles:[],rings:[],fans:[],ventState:[],dims:[],heatG:null,heatCells:null};
+  const defs=el('defs',null,svg);
+  const dg=el('radialGradient',{id:'desk'+K,cx:'50%',cy:'34%',r:'78%'},defs);
+  el('stop',{offset:'0%','stop-color':'#16223c'},dg); el('stop',{offset:'100%','stop-color':'#070c16'},dg);
+  const pat=el('pattern',{id:'grid'+K,width:25,height:25,patternUnits:'userSpaceOnUse'},defs);
+  el('path',{d:'M25 0H0V25',fill:'none',stroke:'#182742','stroke-width':1},pat);
+  const lg=el('linearGradient',{id:'lid'+K,x1:0,y1:0,x2:0,y2:1},defs);
+  el('stop',{offset:'0%','stop-color':'#2c3d61'},lg); el('stop',{offset:'100%','stop-color':'#16203a'},lg);
+  const sgr=el('linearGradient',{id:'scr'+K,x1:0,y1:0,x2:1,y2:1},defs);
+  el('stop',{offset:'0%','stop-color':'#0e2c48'},sgr); el('stop',{offset:'55%','stop-color':'#0a1730'},sgr); el('stop',{offset:'100%','stop-color':'#123055'},sgr);
+  const dk=el('linearGradient',{id:'deck'+K,x1:0,y1:0,x2:0,y2:1},defs);
+  el('stop',{offset:'0%','stop-color':'#25334f'},dk); el('stop',{offset:'100%','stop-color':'#141d31'},dk);
+  const hd=el('radialGradient',{id:'head'+K,cx:'50%',cy:'38%',r:'62%'},defs);
+  el('stop',{offset:'0%','stop-color':'#41527c'},hd); el('stop',{offset:'100%','stop-color':'#1a2440'},hd);
+  const shg=el('linearGradient',{id:'shadow'+K,x1:0,y1:py(0.25),x2:0,y2:700,gradientUnits:'userSpaceOnUse'},defs);
+  el('stop',{offset:'0%','stop-color':'#050912','stop-opacity':.55},shg);
+  el('stop',{offset:'100%','stop-color':'#050912','stop-opacity':0},shg);
+  const soft=el('filter',{id:'soft'+K,x:'-40%',y:'-40%',width:'180%',height:'180%'},defs);
+  el('feGaussianBlur',{stdDeviation:9},soft);
+  const hf=el('filter',{id:'heatF'+K,x:'-25%',y:'-25%',width:'150%',height:'150%'},defs);
+  el('feGaussianBlur',{stdDeviation:15},hf);
+  const gl=el('filter',{id:'glow'+K,x:'-80%',y:'-80%',width:'260%',height:'260%'},defs);
+  el('feGaussianBlur',{stdDeviation:3.4,result:'b'},gl);
+  const fm=el('feMerge',null,gl); el('feMergeNode',{in:'b'},fm); el('feMergeNode',{in:'SourceGraphic'},fm);
+
+  /* 桌面 */
+  const gDesk=el('g',null,svg);
+  el('rect',{x:0,y:0,width:500,height:720,fill:'url(#desk'+K+')'},gDesk);
+  el('rect',{x:0,y:0,width:500,height:720,fill:'url(#grid'+K+')',opacity:.55},gDesk);
+  /* 熱圖層 */
+  sc.heatG=el('g',{filter:'url(#heatF'+K+')',opacity:0},svg);
+  /* 噪音波前層 */
+  const gRing=el('g',{class:'ring'},svg);
+  /* 聲學遮蔽陰影 */
+  const gSh=el('g',null,svg);
+  el('path',{d:`M${px(-0.18)},${py(0.25)} L${px(-0.34)},700 L${px(0.34)},700 L${px(0.18)},${py(0.25)} Z`,fill:'url(#shadow'+K+')'},gSh);
+  /* 機體 */
+  const gBody=el('g',null,svg);
+  el('ellipse',{cx:250,cy:py(0.12),rx:112,ry:96,fill:'#000',opacity:.45,filter:'url(#soft'+K+')'},gBody);
+  mrect(gBody,-0.185,0.248,0.185,0.472,{rx:9,fill:'url(#lid'+K+')',stroke:'#41557f','stroke-width':1.2});
+  mrect(gBody,-0.168,0.264,0.168,0.456,{rx:4,fill:'url(#scr'+K+')'});
+  for(let i=0;i<5;i++) mrect(gBody,-0.14+i*0.055,0.42-i*0.028,-0.06+i*0.055,0.426-i*0.028,{rx:1.5,fill:'#6fa8ff',opacity:.10});
+  mrect(gBody,-0.168,0.264,0.168,0.456,{rx:4,fill:'none',stroke:'#5d7cb5',opacity:.35,'stroke-width':.8});
+  mrect(gBody,-0.178,0.244,0.178,0.256,{rx:3,fill:'#2b3a5c',stroke:'#4a5f8c','stroke-width':.7});   // 轉軸
+  mrect(gBody,-0.18,0,0.18,0.25,{rx:7,fill:'url(#deck'+K+')',stroke:'#41557f','stroke-width':1.2});
+  mrect(gBody,-0.152,0.065,0.152,0.185,{rx:3,fill:'#0b1220',stroke:'#26344f','stroke-width':.8});
+  const rows=5,cols=13,cw=0.304/cols,ch=0.12/rows;
+  for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){
+    const x0=-0.152+c*cw+0.0013,y1=0.185-r*ch-0.0013;
+    mrect(gBody,x0,y1-(ch-0.0026),x0+(cw-0.0026),y1,{rx:1.4,fill:'#141d31',stroke:'#2a3a5a','stroke-width':.5});
+  }
+  mrect(gBody,-0.048,0.012,0.048,0.058,{rx:3,fill:'#101a2c',stroke:'#2f4166','stroke-width':.8});
+  /* X 光風扇 + 熱導管 */
+  const fanPos=[[-0.088,0.205],[0.088,0.205]];
+  fanPos.forEach((p,i)=>{
+    const cx=px(p[0]),cy=py(p[1]),r=0.042*S;
+    el('circle',{cx:cx,cy:cy,r:r,fill:'#0a1120',opacity:.55,stroke:C,'stroke-opacity':.35,'stroke-width':1,'stroke-dasharray':'3 3'},gBody);
+    const g=el('g',{opacity:.5},gBody); sc.fans.push({g:g,cx:cx,cy:cy,dir:i?-1:1});
+    for(let b=0;b<7;b++){
+      const a=b/7*Math.PI*2;
+      el('path',{d:`M${cx},${cy} q${(Math.cos(a)*r*.72).toFixed(1)},${(Math.sin(a)*r*.72).toFixed(1)} ${(Math.cos(a+.55)*r*.95).toFixed(1)},${(Math.sin(a+.55)*r*.95).toFixed(1)}`,
+        fill:'none',stroke:C,'stroke-opacity':.75,'stroke-width':2.2,'stroke-linecap':'round'},g);
+    }
+    el('circle',{cx:cx,cy:cy,r:r*.22,fill:C,opacity:.35},g);
+  });
+  [[-0.088,0.205,-0.095,0.25],[-0.088,0.205,-0.18,0.13],[0.088,0.205,0.095,0.25],[0.088,0.205,0.18,0.13]].forEach(h=>{
+    el('path',{d:`M${px(h[0])},${py(h[1])} Q${px((h[0]+h[2])/2)},${py(h[1]+0.03)} ${px(h[2])},${py(h[3])}`,
+      fill:'none',stroke:'#c98a4b','stroke-opacity':.22,'stroke-width':3.4,'stroke-linecap':'round'},gBody);
+  });
+  /* 手部 / 滑鼠區 */
+  sc.hands=[];
+  [-1,1].forEach(s=>{
+    const g=el('g',{transform:`translate(${px(0.30*s)},${py(0.05)}) rotate(${s*14})`},gBody);
+    const blob=el('ellipse',{cx:0,cy:0,rx:0.042*S,ry:0.058*S,fill:'#1b2740',stroke:'#3a4c74','stroke-width':1},g);
+    el('path',{d:`M-14,-16 q14,-8 28,0`,fill:'none',stroke:'#3a4c74','stroke-width':1},g);
+    const t=el('text',{x:0,y:0.088*S+12,'text-anchor':'middle','font-size':8.5,fill:'#68799a'},g);
+    t.textContent=s>0?'手／滑鼠':'左手';
+    sc.hands.push({blob:blob,label:t,g:g});
+  });
+  /* 出風口 */
+  cfg.vents.forEach((v,i)=>{
+    const g=el('g',null,gBody);
+    if(v.axis==='x') mrect(g,v.x-v.len/2,0.2425,v.x+v.len/2,0.2585,{rx:2,fill:'#05080f',stroke:C,'stroke-opacity':.55,'stroke-width':.9});
+    else mrect(g,v.x-0.008,v.y-v.len/2,v.x+0.008,v.y+v.len/2,{rx:2,fill:'#05080f',stroke:C,'stroke-opacity':.55,'stroke-width':.9});
+    for(let j=1;j<4;j++){
+      if(v.axis==='x'){const xx=v.x-v.len/2+v.len*j/4;el('line',{x1:px(xx),y1:py(0.2435),x2:px(xx),y2:py(0.2575),stroke:C,'stroke-opacity':.3,'stroke-width':.7},g);}
+      else{const yy=v.y-v.len/2+v.len*j/4;el('line',{x1:px(v.x-0.007),y1:py(yy),x2:px(v.x+0.007),y2:py(yy),stroke:C,'stroke-opacity':.3,'stroke-width':.7},g);}
+    }
+    const glowRect=(v.axis==='x')
+      ? mrect(g,v.x-v.len/2,0.2405,v.x+v.len/2,0.2605,{rx:3,fill:C,opacity:0,filter:'url(#glow'+K+')'})
+      : mrect(g,v.x-0.011,v.y-v.len/2,v.x+0.011,v.y+v.len/2,{rx:3,fill:C,opacity:0,filter:'url(#glow'+K+')'});
+    sc.ventState.push({v:v,glow:glowRect,level:.3});
+  });
+  /* 側邊「無出風」標記 */
+  if(K==='B')[-1,1].forEach(s=>{
+    el('line',{x1:px(0.185*s),y1:py(0.06),x2:px(0.185*s),y2:py(0.16),stroke:'#4a5f8c','stroke-width':2,'stroke-dasharray':'4 4',opacity:.7},gBody);
+    const t=el('text',{x:px(0.20*s),y:py(0.11)+3,'text-anchor':s>0?'start':'end','font-size':9.5,fill:'#68799a'},gBody);
+    t.textContent='✕ 無側出風';
+  });
+
+  /* 氣流層 */
+  const gFlow=el('g',{class:'flow'},svg);
+  sc.flowG=gFlow;
+  cfg.vents.forEach(v=>{
+    for(let s=0;s<3;s++){
+      const u=(s-1)*0.34;
+      let d;
+      if(v.axis==='x'){
+        const x0=v.x+u*v.len, bend=(s-1)*0.05*v.len/0.085;
+        d=`M${px(x0)},${py(0.264)} C${px(x0+bend*0.4)},${py(0.36)} ${px(x0+bend)},${py(0.44)} ${px(x0+bend*1.5)},${py(0.52)}`;
+      }else{
+        const y0=v.y+u*v.len, sg=v.x<0?-1:1, bend=(s-1)*0.05;
+        d=`M${px(v.x+0.006*sg)},${py(y0)} C${px(v.x+0.10*sg)},${py(y0+bend*0.4)} ${px(v.x+0.18*sg)},${py(y0+bend)} ${px(v.x+0.255*sg)},${py(y0+bend*1.4)}`;
+      }
+      const p=el('path',{d:d,fill:'none',stroke:'#ffc489','stroke-opacity':.20,'stroke-width':1.6,
+        'stroke-dasharray':'10 8',class:'stream'},gFlow);
+      sc.particles.push({stream:p});
+    }
+    for(let i=0;i<11;i++){
+      const c=el('circle',{r:2,fill:'#ffc489',opacity:0},gFlow);
+      sc.particles.push({el:c,v:v,u:(Math.random()-.5)*0.9,ang:(Math.random()-.5)*0.85,
+        off:Math.random(),seed:Math.random()*7,stream:null});
+    }
+  });
+  /* 噪音波前 */
+  cfg.vents.forEach(v=>{
+    const cx=px(v.x),cy=py(v.y);
+    const A=Math.atan2(-v.aim[1],v.aim[0]);
+    for(let j=0;j<4;j++){
+      const om=el('circle',{cx:cx,cy:cy,r:6,fill:'none',stroke:'rgb('+RGB+')','stroke-width':1.2,opacity:0},gRing);
+      const ar=el('path',{d:'',fill:'none',stroke:'rgb('+RGB+')','stroke-width':2.4,'stroke-linecap':'round',opacity:0},gRing);
+      sc.rings.push({om:om,ar:ar,cx:cx,cy:cy,a1:A-1.15,a2:A+1.15,off:j/4,rate:0.62,inten:0.4});
+    }
+  });
+  sc.ringG=gRing;
+  /* 距離標註層 */
+  sc.dimG=el('g',null,svg);
+  /* 人 */
+  const gH=el('g',null,svg); sc.human=gH;
+  el('path',{d:'M-108,104 C-104,54 -60,42 -34,37 L34,37 C60,42 104,54 108,104 Z',fill:'#1b2740',stroke:'#3a4c74','stroke-width':1.2},gH);
+  el('circle',{cx:0,cy:0,r:47.5,fill:'url(#head'+K+')',stroke:'#54688f','stroke-width':1.3},gH);
+  el('path',{d:'M0,-52 l7,12 l-14,0 Z',fill:'#2c3b5e',stroke:'#54688f','stroke-width':1},gH);
+  sc.ears=[];
+  [-45,45].forEach(x=>{
+    const gl2=el('circle',{cx:x,cy:0,r:16,fill:C,opacity:.18,filter:'url(#glow'+K+')'},gH);
+    el('ellipse',{cx:x,cy:0,rx:6.5,ry:12,fill:'#2c3b5e',stroke:'#7d92bd','stroke-width':1.2},gH);
+    const dot=el('circle',{cx:x,cy:0,r:3,fill:'#fff',opacity:.9},gH);
+    sc.ears.push({glow:gl2,dot:dot,x:x});
+  });
+  const t1=el('text',{x:0,y:126,'text-anchor':'middle','font-size':11.5,fill:'#93a4c4'},gH); t1.textContent='使用者（耳位）';
+  const badgeG=el('g',{transform:'translate(74,-26)'},gH);
+  el('rect',{x:0,y:0,width:104,height:44,rx:9,fill:'#0b1220',stroke:C,'stroke-opacity':.55},badgeG);
+  sc.badge=el('text',{x:52,y:22,'text-anchor':'middle','font-size':19,'font-weight':800,fill:C},badgeG); sc.badge.textContent='--';
+  const bu=el('text',{x:52,y:36,'text-anchor':'middle','font-size':9.5,fill:'#93a4c4'},badgeG); bu.textContent='dBA @ 耳位';
+  sc.badgeG=badgeG;
+  /* 標註 */
+  const gAnn=el('g',null,svg);
+  const top=el('text',{x:250,y:26,'text-anchor':'middle','font-size':11,fill:'#68799a','letter-spacing':'2'},gAnn);
+  top.textContent='▲ 機尾（後方 · 背向使用者）';
+  const bt=el('text',{x:250,y:712,'text-anchor':'middle','font-size':11,fill:'#68799a','letter-spacing':'2'},gAnn);
+  bt.textContent='▼ 使用者（前方）';
+  el('line',{x1:20,y1:690,x2:70,y2:690,stroke:'#4a5f8c','stroke-width':1.5},gAnn);
+  const sb=el('text',{x:78,y:694,'font-size':10,fill:'#68799a'},gAnn); sb.textContent='0.1 m';
+  // 出風口編號
+  const marks=K==='A'
+    ? [[-0.095,0.275,'①'],[0.19,0.16,'②'],[0.30,0.13,'③']]
+    : [[-0.14,0.275,'①'],[-0.20,0.11,'②'],[0.30,0.13,'③']];
+  marks.forEach(m=>{
+    const t=el('text',{x:px(m[0]),y:py(m[1]),'font-size':12,fill:C,'text-anchor':'middle'},gAnn); t.textContent=m[2];
+  });
+  return sc;
+}
+
+/* ---------- 熱圖 ---------- */
+function ensureHeat(sc){
+  if(sc.heatCells)return;
+  sc.heatCells=[];const step=0.07;
+  for(let x=-0.49;x<0.49;x+=step)for(let y=-0.63;y<0.49;y+=step){
+    const r=el('rect',{x:px(x)-1,y:py(y+step)-1,width:step*S+2,height:step*S+2,fill:'#000',opacity:0},sc.heatG);
+    sc.heatCells.push({el:r,x:x+step/2,y:y+step/2});
+  }
+}
+function updateHeat(sc,rpm){
+  ensureHeat(sc);
+  sc.heatCells.forEach(c=>{
+    const v=fieldSPL(sc.cfg,c.x,c.y,rpm);
+    const t=clamp((v-22)/26,0,1);
+    c.el.setAttribute('fill','hsl('+(235-235*t).toFixed(0)+',88%,'+(26+32*t).toFixed(0)+'%)');
+    c.el.setAttribute('opacity',(0.05+0.66*t*t).toFixed(3));
+  });
+}
+
+/* ---------- 場景更新 ---------- */
+function updateScene(sc,R){
+  const cfg=sc.cfg,D=st.D,rpm=st.rpm,K=cfg.key;
+  const r=R[K], earY=OY+D*S;
+  sc.human.setAttribute('transform','translate('+OX+','+earY.toFixed(1)+')');
+  sc.flowG.setAttribute('opacity',st.flow?1:0);
+  sc.ringG.setAttribute('opacity',st.waves?1:0);
+  sc.dimG.setAttribute('opacity',st.dims?1:0);
+  sc.heatG.setAttribute('opacity',st.heat?1:0);
+  if(st.heat)updateHeat(sc,rpm);
+  /* 出風口貢獻 + 發光 */
+  const maxLp=Math.max.apply(null,r.per.map(p=>p.lp));
+  sc.ventState.forEach((vs,i)=>{
+    const lv=clamp((r.per[i].lp-20)/22,0.05,1);
+    vs.level=lv; vs.glow.setAttribute('opacity',(0.10+0.45*lv).toFixed(3));
+  });
+  sc.rings.forEach(rq=>{rq.inten=0.15+0.75*lvOf(sc,rq);});
+  function lvOf(sc,rq){
+    let best=0.2;
+    sc.ventState.forEach(vs=>{const cx=px(vs.v.x),cy=py(vs.v.y);
+      if(Math.abs(cx-rq.cx)<1&&Math.abs(cy-rq.cy)<1)best=vs.level;});
+    return best;
+  }
+  /* 距離標註 */
+  clear(sc.dimG);
+  if(st.dims){
+    r.per.forEach(p=>{
+      const x1=px(p.v.x),y1=py(p.v.y),x2=px(0.09),y2=earY;
+      el('line',{x1:x1,y1:y1,x2:x2,y2:y2,stroke:cfg.color,'stroke-opacity':.45,'stroke-width':1,
+        'stroke-dasharray':'5 6',class:'dline'},sc.dimG);
+      const lx=x1+(x2-x1)*0.55,ly=y1+(y2-y1)*0.55;
+      el('rect',{x:lx-21,y:ly-8,width:42,height:15,rx:4,fill:'#080e1a','fill-opacity':.88,stroke:cfg.color,'stroke-opacity':.28},sc.dimG);
+      const t=el('text',{x:lx,y:ly+4,'text-anchor':'middle','font-size':9.5,fill:'#d6e2f7'},sc.dimG);
+      t.textContent=p.d.toFixed(2)+' m';
+    });
+  }
+  /* 耳位光暈 */
+  const g=clamp((r.spl-24)/24,0,1);
+  sc.ears.forEach(e=>{e.glow.setAttribute('r',(13+g*26).toFixed(1));e.glow.setAttribute('opacity',(0.12+0.42*g).toFixed(2));
+    e.dot.setAttribute('fill',g>0.72?'#ff8b8b':(g>0.45?'#ffd27a':'#b9ffd8'));});
+  sc.badge.textContent=r.spl.toFixed(1);
+  /* 手部熱感 */
+  const ht=r.hand,htN=clamp(ht/8,0,1);
+  sc.hands.forEach(h=>{
+    h.blob.setAttribute('fill','rgb('+(27+htN*90).toFixed(0)+','+(39+htN*20).toFixed(0)+','+(64-htN*22).toFixed(0)+')');
+    h.blob.setAttribute('stroke',htN>0.35?'#ff9a3c':'#3a4c74');
+    h.label.setAttribute('fill',htN>0.35?'#ffb36b':'#68799a');
+  });
+  /* 貢獻列表 */
+  const vl=document.getElementById('vl'+K);
+  vl.innerHTML=r.per.map(p=>{
+    const w=clamp((p.lp-20)/(maxLp-20+0.001)*100,4,100);
+    return '<div class="vrow"><span class="vn">'+p.v.label+'</span><span class="vb"><i style="width:'+w.toFixed(0)+'%;background:'+cfg.color+'"></i></span>'+
+      '<span class="vv">'+p.lp.toFixed(1)+' dB · '+p.d.toFixed(2)+' m</span></div>';}).join('');
+}
+
+/* ---------- 動畫 ---------- */
+function animate(sc){
+  const rpmN=st.rpm/4000;
+  sc.fans.forEach(f=>f.g.setAttribute('transform','rotate('+((simT*st.rpm*0.055*f.dir)%360).toFixed(1)+' '+f.cx+' '+f.cy+')'));
+  if(st.flow)sc.particles.forEach(p=>{
+    if(p.stream){p.stream.setAttribute('stroke-dashoffset',(-(simT*70*rpmN)%36).toFixed(1));return;}
+    const t=(simT*0.5*rpmN+p.off)%1;
+    const m=flowPoint(p.v,p.u,p.ang,t,p.seed);
+    p.el.setAttribute('cx',px(m[0]).toFixed(1)); p.el.setAttribute('cy',py(m[1]).toFixed(1));
+    p.el.setAttribute('r',(1.5+2.6*t).toFixed(2));
+    p.el.setAttribute('opacity',(Math.sin(Math.PI*t)*0.72).toFixed(3));
+    p.el.setAttribute('fill','hsl('+(34+t*185).toFixed(0)+',90%,'+(66-t*10).toFixed(0)+'%)');
+  });
+  if(st.waves)sc.rings.forEach(r=>{
+    const t=(simT*r.rate*rpmN+r.off)%1, rad=6+t*250, op=Math.pow(1-t,1.7)*r.inten;
+    r.ar.setAttribute('d',sectorPath(r.cx,r.cy,rad,r.a1,r.a2));
+    r.ar.setAttribute('opacity',op.toFixed(3));
+    r.ar.setAttribute('stroke-width',(2.6-1.6*t).toFixed(2));
+    r.om.setAttribute('r',rad.toFixed(1));
+    r.om.setAttribute('opacity',(op*0.26).toFixed(3));
+  });
+  sc.ears.forEach((e,i)=>{
+    const pu=1+Math.sin(simT*3.2+i)*0.09;
+    e.glow.setAttribute('transform','scale('+pu.toFixed(3)+')');
+  });
+}
+function frame(now){
+  const dt=Math.min(0.05,(now-last)/1000); last=now;
+  if(st.play)simT+=dt;
+  for(const k in scenes)animate(scenes[k]);
+  requestAnimationFrame(frame);
+}
+
+/* ---------- 圖表 ---------- */
+function drawRpmChart(){
+  const svg=document.getElementById('chRpm'); clear(svg);
+  const W=660,H=300,L=48,Rr=16,T=16,B=40,x0=L,x1=W-Rr,y0=H-B,y1=T;
+  const rpms=[2000,2500,3000,3500,4000,4500,5000,5500,6000,6500],dmin=20,dmax=55;
+  const X=r=>x0+(r-2000)/4500*(x1-x0), Y=v=>y0-clamp(v,dmin,dmax)-dmin===0?0:y0-(clamp(v,dmin,dmax)-dmin)/(dmax-dmin)*(y0-y1);
+  for(let v=20;v<=55;v+=5){
+    el('line',{x1:x0,y1:Y(v),x2:x1,y2:Y(v),stroke:'#1a2740','stroke-width':1},svg);
+    const t=el('text',{x:x0-8,y:Y(v)+4,'text-anchor':'end','font-size':10,fill:'#68799a'},svg);t.textContent=v;
+  }
+  [2000,3000,4000,5000,6000].forEach(r=>{
+    const t=el('text',{x:X(r),y:y0+18,'text-anchor':'middle','font-size':10,fill:'#68799a'},svg);t.textContent=(r/1000)+'k';});
+  const yl=el('text',{x:14,y:y1-2,'font-size':10,fill:'#93a4c4'},svg);yl.textContent='dBA';
+  const A=rpms.map(r=>earSpl(CFGS.A,r,st.D)), Bv=rpms.map(r=>earSpl(CFGS.B,r,st.D));
+  const band='M'+A.map((v,i)=>X(rpms[i])+','+Y(v)).join('L')+'L'+Bv.map((v,i)=>X(rpms[rpms.length-1-i])+','+Y(Bv[rpms.length-1-i])).join('L')+'Z';
+  el('path',{d:band,fill:'#7aa2ff','fill-opacity':.13},svg);
+  const line=(arr,col,w)=>el('path',{d:'M'+arr.map((v,i)=>X(rpms[i])+','+Y(v)).join('L'),fill:'none',stroke:col,'stroke-width':w,'stroke-linejoin':'round'},svg);
+  line(Bv,'#31d2e4',2.4); line(A,'#ff9a3c',2.4);
+  A.forEach((v,i)=>el('circle',{cx:X(rpms[i]),cy:Y(v),r:2.4,fill:'#ff9a3c'},svg));
+  Bv.forEach((v,i)=>el('circle',{cx:X(rpms[i]),cy:Y(v),r:2.4,fill:'#31d2e4'},svg));
+  el('line',{x1:X(st.rpm),y1:y1,x2:X(st.rpm),y2:y0,stroke:'#fff','stroke-opacity':.35,'stroke-dasharray':'4 4'},svg);
+  el('circle',{cx:X(st.rpm),cy:Y(earSpl(CFGS.A,st.rpm,st.D)),r:5,fill:'none',stroke:'#ff9a3c','stroke-width':2},svg);
+  el('circle',{cx:X(st.rpm),cy:Y(earSpl(CFGS.B,st.rpm,st.D)),r:5,fill:'none',stroke:'#31d2e4','stroke-width':2},svg);
+  const xt=el('text',{x:x1,y:y0+34,'text-anchor':'end','font-size':10,fill:'#68799a'},svg);xt.textContent='風扇轉速 (RPM) →';
+}
+function drawSpec(R){
+  const svg=document.getElementById('chSpec'); clear(svg);
+  const W=660,H=300,L=44,Rr=16,T=16,B=42,x0=L,x1=W-Rr,y0=H-B,y1=T;
+  const fmin=90,fmax=12000,dmin=0,dmax=55;
+  const X=f=>x0+(Math.log(f)-Math.log(fmin))/(Math.log(fmax)-Math.log(fmin))*(x1-x0);
+  const Y=v=>y0-(clamp(v,dmin,dmax)-dmin)/(dmax-dmin)*(y0-y1);
+  el('rect',{x:X(2000),y:y1,width:X(fmax)-X(2000),height:y0-y1,fill:'#ff9a3c','fill-opacity':.05},svg);
+  const hft=el('text',{x:X(2000)+6,y:y1+12,'font-size':9.5,fill:'#8a6a3c'},svg);hft.textContent='>2 kHz 高頻區（刺耳）';
+  for(let v=0;v<=55;v+=10){
+    el('line',{x1:x0,y1:Y(v),x2:x1,y2:Y(v),stroke:'#1a2740'},svg);
+    const t=el('text',{x:x0-7,y:Y(v)+4,'text-anchor':'end','font-size':10,fill:'#68799a'},svg);t.textContent=v;}
+  [[100,'100'],[500,'500'],[1000,'1k'],[5000,'5k'],[10000,'10k']].forEach(f=>{
+    el('line',{x1:X(f[0]),y1:y1,x2:X(f[0]),y2:y0,stroke:'#152036'},svg);
+    const t=el('text',{x:X(f[0]),y:y0+17,'text-anchor':'middle','font-size':10,fill:'#68799a'},svg);t.textContent=f[1];});
+  const xt=el('text',{x:x1,y:y0+34,'text-anchor':'end','font-size':10,fill:'#68799a'},svg);xt.textContent='頻率 (Hz) →';
+  const yl=el('text',{x:12,y:y1-2,'font-size':10,fill:'#93a4c4'},svg);yl.textContent='dB';
+  const curve=(sp,col)=>{
+    const pts=BANDS.map((f,i)=>X(f)+','+Y(sp.L[i]));
+    el('path',{d:'M'+pts.join('L'),fill:'none',stroke:col,'stroke-width':2.3,'stroke-linejoin':'round'},svg);
+    BANDS.forEach((f,i)=>el('circle',{cx:X(f),cy:Y(sp.L[i]),r:2,fill:col},svg));
+  };
+  curve(R.B.sp,'#31d2e4'); curve(R.A.sp,'#ff9a3c');
+  [['A',R.A.spl,'#ff9a3c'],['B',R.B.spl,'#31d2e4']].forEach(o=>{
+    el('line',{x1:x0,y1:Y(o[1]),x2:x1,y2:Y(o[1]),stroke:o[2],'stroke-opacity':.55,'stroke-dasharray':'5 5'},svg);
+    const t=el('text',{x:x1-4,y:Y(o[1])-5,'text-anchor':'end','font-size':10,fill:o[2]},svg);
+    t.textContent='總位準 '+o[1].toFixed(1)+' dB';});
+  [R.A,R.B].forEach((o,i)=>{
+    const c=i?'#31d2e4':'#ff9a3c';
+    el('line',{x1:X(o.sp.fBPF),y1:y1,x2:X(o.sp.fBPF),y2:y0,stroke:c,'stroke-opacity':.35,'stroke-dasharray':'2 4'},svg);});
+  const bt=el('text',{x:X(R.A.sp.fBPF)+4,y:y0-6,'font-size':9.5,fill:'#93a4c4'},svg);
+  bt.textContent='BPF '+Math.round(R.A.sp.fBPF)+' Hz';
+}
+function drawPolar(){
+  const svg=document.getElementById('chPolar'); clear(svg);
+  const cx=230,cy=196,Rmax=140,dmin=18,dmax=52;
+  const rad=v=>(clamp(v,dmin,dmax)-dmin)/(dmax-dmin)*Rmax;
+  for(let v=20;v<=50;v+=5){
+    el('circle',{cx:cx,cy:cy,r:rad(v),fill:'none',stroke:'#1a2740'},svg);
+    const t=el('text',{x:cx+3,y:cy-rad(v)-3,'font-size':9,fill:'#5b6d8d'},svg);t.textContent=v;}
+  [[0,'前／使用者'],[90,'右'],[180,'後／機尾'],[270,'左']].forEach(a=>{
+    const th=a[0]*Math.PI/180;
+    el('line',{x1:cx,y1:cy,x2:cx+Rmax*Math.sin(th),y2:cy+Rmax*Math.cos(th),stroke:'#16233c'},svg);
+    const t=el('text',{x:cx+(Rmax+22)*Math.sin(th),y:cy+(Rmax+22)*Math.cos(th)+4,'text-anchor':'middle','font-size':10,fill:'#93a4c4'},svg);
+    t.textContent=a[1];});
+  const curve=(cfg,col)=>{
+    let d='';
+    for(let a=0;a<=360;a+=4){
+      const th=a*Math.PI/180, mx=0.5*Math.sin(th), my=0.125-0.5*Math.cos(th);
+      const v=fieldSPL(cfg,mx,my,st.rpm), r=rad(v);
+      d+=(a===0?'M':'L')+(cx+r*Math.sin(th)).toFixed(1)+','+(cy+r*Math.cos(th)).toFixed(1);
+    }
+    el('path',{d:d+'Z',fill:col,'fill-opacity':.10,stroke:col,'stroke-width':2.2},svg);
+  };
+  curve(CFGS.B,'#31d2e4'); curve(CFGS.A,'#ff9a3c');
+  const th0=0, ra=rad(earSpl(CFGS.A,st.rpm,st.D));
+  el('circle',{cx:cx,cy:cy+Rmax+8,r:6,fill:'#2c3b5e',stroke:'#7d92bd'},svg);
+  const ut=el('text',{x:cx+14,y:cy+Rmax+12,'font-size':10,fill:'#93a4c4'},svg);ut.textContent='耳位';
+  const ct=el('text',{x:cx,y:cy+4,'text-anchor':'middle','font-size':9,fill:'#5b6d8d'},svg);ct.textContent='筆電';
+}
+
+/* ---------- 讀值 ---------- */
+function updateReadouts(R){
+  const a=R.A,b=R.B,d=R.delta;
+  const set=(id,v)=>{const e=document.getElementById(id);if(e)e.textContent=v;};
+  set('splA',a.spl.toFixed(1)); set('splB',b.spl.toFixed(1));
+  set('splA2',a.spl.toFixed(1)); set('splB2',b.spl.toFixed(1));
+  set('dval',(d>=0?'+':'')+d.toFixed(1));
+  const lr=Math.pow(2,d/10);
+  set('dloud','感知響度：四出風 ≈ 全後出風的 '+lr.toFixed(2)+' 倍');
+  const da=descriptor(a.spl),db=descriptor(b.spl);
+  const chip=(id,o)=>{const e=document.getElementById(id);e.textContent=o[0]+'｜'+o[2];e.style.color=o[1];e.style.borderColor=o[1];};
+  chip('chipA',da); chip('chipB',db);
+  document.getElementById('barA').style.width=clamp((a.spl-20)/35*100,3,100)+'%';
+  document.getElementById('barB').style.width=clamp((b.spl-20)/35*100,3,100)+'%';
+  set('dnote','目前工況 '+st.rpm+' RPM／人位 '+Math.round(st.D*100)+' cm。差距主要來自：側出風口離耳較近、無機身遮蔽、且狹縫噴流的高頻成分較多。');
+  set('tSplA',a.spl.toFixed(1)+' dBA'); set('tSplB',b.spl.toFixed(1)+' dBA');
+  set('tDelta','四出風 '+(d>=0?'高 ':'低 ')+Math.abs(d).toFixed(1)+' dB');
+  set('tLoudA',Math.pow(2,a.spl/10).toFixed(1)+'×'); set('tLoudB',Math.pow(2,b.spl/10).toFixed(1)+'×');
+  set('tLoudD','每 +10 dB 感知響度約 ×2');
+  set('tNearA',a.near.toFixed(2)+' m'); set('tNearB',b.near.toFixed(2)+' m');
+  set('tPkA',(a.sp.peak>=1000?(a.sp.peak/1000)+' kHz':a.sp.peak+' Hz'));
+  set('tPkB',(b.sp.peak>=1000?(b.sp.peak/1000)+' kHz':b.sp.peak+' Hz'));
+  set('tHfA',(a.sp.hf*100).toFixed(1)+' %'); set('tHfB',(b.sp.hf*100).toFixed(1)+' %');
+  set('tShA','側出風僅 −1.5 dB（部分遮蔽）'); set('tShB','後出風 −4.0 dB（機身＋螢幕）');
+  set('tHandA','+ '+a.hand.toFixed(1)+' °C（側風直吹）'); set('tHandB','+ '+b.hand.toFixed(1)+' °C（幾乎無感）');
+  set('tDescA',da[0]); set('tDescB',db[0]);
+  set('tDescD',d>1?'全後出風在人位明顯較安靜':(d<-1?'四出風較安靜':'兩者相近'));
+  set('rpmOut',st.rpm); set('dOut',Math.round(st.D*100));
+}
+
+/* ---------- 主流程 ---------- */
+const scenes={};
+function computeAll(){
+  const rpm=st.rpm,D=st.D,R={};
+  ['A','B'].forEach(k=>{
+    const cfg=CFGS[k], spl=earSpl(cfg,rpm,D);
+    const per=cfg.vents.map(v=>{const r=ventLp(v,0.09,-D,rpm);return{v:v,d:r.d,lp:r.lp};});
+    R[k]={spl:spl,per:per,sp:spectrum(cfg,rpm,spl),hand:handTemp(cfg,rpm),
+      near:Math.min.apply(null,per.map(p=>p.d)),avgSh:per.reduce((s,p)=>s+ventLp(p.v,0.09,-D,rpm).sh,0)/per.length};
+  });
+  R.delta=R.A.spl-R.B.spl; return R;
+}
+let raf=null;
+function schedule(){if(raf)return;raf=requestAnimationFrame(()=>{raf=null;render();});}
+function render(){
+  const R=computeAll();
+  updateScene(scenes.A,R); updateScene(scenes.B,R);
+  updateReadouts(R); drawRpmChart(); drawSpec(R); drawPolar();
+}
+/* 事件 */
+const $=id=>document.getElementById(id);
+$('rpm').addEventListener('input',e=>{st.rpm=+e.target.value;markPreset();schedule();});
+$('dist').addEventListener('input',e=>{st.D=(+e.target.value)/100;schedule();});
+$('tgFlow').addEventListener('change',e=>{st.flow=e.target.checked;schedule();});
+$('tgWave').addEventListener('change',e=>{st.waves=e.target.checked;schedule();});
+$('tgHeat').addEventListener('change',e=>{st.heat=e.target.checked;schedule();});
+$('tgDim').addEventListener('change',e=>{st.dims=e.target.checked;schedule();});
+$('tgPlay').addEventListener('change',e=>{st.play=e.target.checked;});
+function markPreset(){document.querySelectorAll('#presets button').forEach(b=>b.classList.toggle('on',+b.dataset.rpm===st.rpm));}
+document.querySelectorAll('#presets button').forEach(b=>b.addEventListener('click',()=>{st.rpm=+b.dataset.rpm;$('rpm').value=st.rpm;markPreset();schedule();}));
+document.querySelectorAll('.tbtn').forEach(b=>b.addEventListener('click',()=>{st.D=(+b.dataset.d)/100;$('dist').value=b.dataset.d;schedule();}));
+if(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches){st.play=false;$('tgPlay').checked=false;}
+/* CSS 動態：流動虛線 */
+const sty=document.createElement('style');
+sty.textContent='@keyframes dashmove{to{stroke-dashoffset:-36}}';
+document.head.appendChild(sty);
+/* 啟動 */
+scenes.A=buildScene(CFGS.A); scenes.B=buildScene(CFGS.B);
+markPreset(); render(); requestAnimationFrame(t=>{last=t;frame(t);});
+})();
+</script>
+</body>
+</html>
